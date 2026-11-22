@@ -97,6 +97,7 @@ const ADMITTED_TRAINS = [
   '0.2.1-rc.2', '0.2.1-rc.3', '0.2.1-rc.4', '0.2.1-rc.5',
   '0.2.2-alpha.2', '0.2.2-alpha.3', '0.2.2-rc.1', '0.2.2-rc.2', '0.2.2-rc.3', '0.2.2-rc.4',
   '0.2.2-rc.5',
+  '0.2.3-alpha.1', '0.2.3-alpha.2',
 ]
 /**
  * Builds that must stay outside, under both rules: 0.1.4 was never published;

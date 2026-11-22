@@ -4,7 +4,7 @@
 
 ## What this plugin supports
 
-**Web:** every published harness version, `0.0.1-rc.1` through `0.2.2-rc.5`. Every one that can be installed at all, `0.0.1-rc.5` and later, installs, boots and renders the cards. `0.0.1-rc.1` and `0.0.1-rc.2` are admitted too, but nobody can run them: their own `@deepseek-ai/dsh` depends on `@deepseek-ai/dsh-agent-tool-mode`, which was never published, so `npm install @deepseek-ai/dsh@0.0.1-rc.1` answers `E404`. **Desktop app:** the current `nightly` feed distributes `0.2.1-rc.5` (released 2026-10-29). Its npm Web runtime passed the strict nine-stage smoke; the current desktop bytes have not yet been smoked, and that check remains part of the release gate. The `0.1.7-rc.2` desktop smoke and live checks below are historical evidence.
+**Web:** every published harness version, `0.0.1-rc.1` through `0.2.3-alpha.2`. Every one that can be installed at all, `0.0.1-rc.5` and later, installs, boots and renders the cards. `0.0.1-rc.1` and `0.0.1-rc.2` are admitted too, but nobody can run them: their own `@deepseek-ai/dsh` depends on `@deepseek-ai/dsh-agent-tool-mode`, which was never published, so `npm install @deepseek-ai/dsh@0.0.1-rc.1` answers `E404`. **Desktop app:** the current `nightly` feed distributes `0.2.1-rc.5` (released 2026-10-29). Its npm Web runtime passed the strict nine-stage smoke; the current desktop bytes have not yet been smoked, and that check remains part of the release gate. The `0.1.7-rc.2` desktop smoke and live checks below are historical evidence.
 
 | Tuple | Versions | Types + tests | Boot smoke | Live, in a browser |
 | --- | --- | --- | --- | --- |
@@ -20,6 +20,7 @@
 | 0.2.0 | `0.2.0-rc.1`, `0.2.0-rc.2` | yes | every one | — |
 | 0.2.1 | `0.2.1-alpha.1`, `0.2.1-alpha.2`, `0.2.1-alpha.3`, `0.2.1-alpha.4`, `0.2.1-alpha.5`, `0.2.1-rc.1`, `0.2.1-rc.2`, `0.2.1-rc.3`, `0.2.1-rc.4`, `0.2.1-rc.5` | yes | `0.2.1-alpha.1`; `0.2.1-rc.2`, `0.2.1-rc.4`; `0.2.1-rc.5` (strict nine-stage smoke) | `0.2.1-alpha.1` |
 | 0.2.2 | `0.2.2-alpha.2`, `0.2.2-alpha.3`, `0.2.2-rc.1`, `0.2.2-rc.2`, `0.2.2-rc.3`, `0.2.2-rc.4`, `0.2.2-rc.5` | yes | `0.2.2-rc.5` | — |
+| 0.2.3 | `0.2.3-alpha.1`, `0.2.3-alpha.2` | yes | `0.2.3-alpha.2` | — |
 
 "Types + tests" means both typechecks and the whole suite pass with every `@deepseek-ai/dsh-*` devDependency repointed at exactly that version (`node scripts/sweep-trains.mjs`). The boot smoke column is what ran locally for this release, and since the browser stage it includes running the plugin in headless Chrome on each of those versions; CI's weekly sweep and the release gate smoke **every** installable version. The last column is a `display_file` card checked by hand. The evidence for each column is in [acceptance.md](acceptance.md).
 
@@ -42,7 +43,7 @@ Not supported, on evidence:
 The peer range, identical for every `@deepseek-ai/dsh-*` peer, one comparator set per tuple:
 
 ```text
->=0.0.1-rc.0 <0.0.2-0 || >=0.1.0-rc.0 <0.1.1-0 || >=0.1.1-rc.0 <0.1.2-0 || >=0.1.2-alpha.0 <0.1.3-0 || >=0.1.3-alpha.0 <0.1.4-0 || >=0.1.5-alpha.0 <0.1.6-0 || >=0.1.6-alpha.0 <0.1.7-0 || >=0.1.7-alpha.0 <0.1.8-0 || >=0.2.0-rc.1 <0.2.1-0 || >=0.2.1-alpha.0 <0.2.2-0 || >=0.2.2-alpha.0 <0.2.3-0
+>=0.0.1-rc.0 <0.0.2-0 || >=0.1.0-rc.0 <0.1.1-0 || >=0.1.1-rc.0 <0.1.2-0 || >=0.1.2-alpha.0 <0.1.3-0 || >=0.1.3-alpha.0 <0.1.4-0 || >=0.1.5-alpha.0 <0.1.6-0 || >=0.1.6-alpha.0 <0.1.7-0 || >=0.1.7-alpha.0 <0.1.8-0 || >=0.2.0-rc.1 <0.2.1-0 || >=0.2.1-alpha.0 <0.2.2-0 || >=0.2.2-alpha.0 <0.2.3-0 || >=0.2.3-alpha.0 <0.2.4-0
 ```
 
 `npm run check` asserts that this range admits every published version above under both semver rules, refuses every build outside the support, and keeps one prerelease-floored comparator set per tuple.
