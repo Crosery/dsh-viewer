@@ -226,7 +226,7 @@ npm run typecheck     # 两个 program 分开检查
 npm run build         # 两份 .d.ts + 两个 bundle（产物提交进仓库，改动后要一并提交）
 npm run check         # 仓库不变式（README 计数、locale 键、三层边界、兼容范围、客户端纯度）
 npm run check:dist    # 提交的 lib/ 与重新构建逐字节一致
-npm test              # 182 个用例（shared / host / client / compat）
+npm test              # 183 个用例（shared / host / client / compat）
 ```
 
 v0.1.1 时在真实环境跑通（`dsh 0.1.1-rc.2`，Node 26.7.0，claude-sonnet-5 路由，headless Chrome 驱动；0.2.0 在 0.1.7-rc.2 的 Web 与桌面版上的实测见 [docs/acceptance.zh.md](docs/acceptance.zh.md)）：

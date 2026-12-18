@@ -686,4 +686,25 @@ describe('registry failures are failures, not incomplete trains', () => {
     assert.equal(r.code, 1, r.stdout)
     assert.match(r.stdout, /\| 0\.3\.0-rc\.4 \| yes \| registry error \|/)
   })
+
+  it('admits a repointed non-pinned train without falsely enabling strictInstaller from the repointed devDependencies', async () => {
+    // Regression: CI runs `--repoint` (rewriting package.json devDependencies
+    // to `0.1.1-rc.2` / `0.2.2-rc.5`) before calling `--admits` with the exact
+    // version string. Admission must not read the repointed devDependencies as
+    // the pinned train and falsely enforce default npm semver on prereleases.
+    const url = await registry(train(['0.1.1-rc.2', '0.2.2-rc.5']))
+    try {
+      for (const version of ['0.1.1-rc.2', '0.2.2-rc.5']) {
+        const repoint = await node(['scripts/compat/harness-target.mjs', version, '--repoint'], url)
+        assert.equal(repoint.code, 0, `${repoint.stdout}${repoint.stderr}`)
+        const admits = await node(['scripts/compat/harness-target.mjs', version, '--admits'], url)
+        assert.equal(admits.code, 0, `${version} must be admitted after --repoint:\n${admits.stdout}${admits.stderr}`)
+      }
+      // Explicit --strict-installer still enforces default npm/pnpm semver on non-0.3.0 prereleases.
+      const strictOld = await node(['scripts/compat/harness-target.mjs', '0.2.2-rc.5', '--admits', '--strict-installer'], url)
+      assert.equal(strictOld.code, 1, 'explicit --strict-installer must reject non-pinned prerelease tuple')
+    } finally {
+      cpSync(join(repo, 'package.json'), join(copy, 'package.json'))
+    }
+  })
 })

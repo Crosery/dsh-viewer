@@ -171,7 +171,7 @@ npm run typecheck   # host and client are separate programs — see below
 npm run build       # two .d.ts trees + two bundles; the result is committed
 npm run check       # repo invariants: README counts, locale keys, layer boundaries, compatibility, client purity
 npm run check:dist  # the committed lib/ is byte-identical to a fresh build
-npm test            # 182 cases across shared, host, client, and compat suites
+npm test            # 183 cases across shared, host, client, and compat suites
 ```
 
 Two tsconfigs are required, not fastidiousness: both halves augment the same `@deepseek-ai/cordis` `Context`, and `sessions` is `SessionStore` on the host but `ISessions` in the browser. One program seeing both augmentations silently resolves the wrong one, because `skipLibCheck` hides the conflict.

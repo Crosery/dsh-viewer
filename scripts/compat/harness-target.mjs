@@ -70,6 +70,7 @@ const { values: flags, positionals } = parseArgs({
     repoint: { type: 'boolean', default: false },
     install: { type: 'boolean', default: false },
     admits: { type: 'boolean', default: false },
+    'strict-installer': { type: 'boolean', default: false },
     plan: { type: 'string' },
     smoke: { type: 'string', default: 'heads' },
     feed: { type: 'string' },
@@ -233,7 +234,12 @@ async function target(cell) {
   }
 
   if (flags.admits) {
-    const strictInstaller = cell === 'pinned' || version === pinnedVersion()
+    // Only enforce default (non-includePrerelease) npm/pnpm peer resolution on
+    // the pinned cell (`pinned` or explicit `--strict-installer`). Earlier
+    // repointed cells already rewrote `package.json`'s devDependencies to
+    // `version`, so comparing `version === pinnedVersion()` would falsely
+    // enable strictInstaller on every repointed train.
+    const strictInstaller = cell === 'pinned' || flags['strict-installer']
     const refused = refusals(version, peers, { enginesDsh: pkg.engines?.dsh, strictInstaller })
     summary(`- peer admission of ${version}: ${refused.length === 0 ? 'admitted by engines.dsh and every harness peer' : describeRefusals(refused).join(', ')}`)
     if (refused.length > 0) {

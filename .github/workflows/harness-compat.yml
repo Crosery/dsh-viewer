@@ -219,7 +219,8 @@ jobs:
         continue-on-error: true
         env:
           VERSION: ${{ steps.target.outputs.version }}
-        run: node scripts/compat/harness-target.mjs "$VERSION" --admits
+          STRICT: ${{ matrix.cell == 'pinned' && '--strict-installer' || '' }}
+        run: node scripts/compat/harness-target.mjs "$VERSION" --admits $STRICT
 
       - name: Fetch the tarball under test
         id: tarball
