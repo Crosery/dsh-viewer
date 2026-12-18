@@ -1,17 +1,17 @@
 /**
  * Two-artifact build.
  *
- * The Node half is an ordinary ESM library. The browser half must be the
- * loader's lazy-CJS factory artifact — dsh publishes no preset for that format,
- * so the banner/footer/intro below reproduce it: the bundle hands the loader a
- * factory, and every module-table specifier stays a `require` the loader
- * answers. Anything not in the table must be inlined, because a `require` the
- * table cannot answer throws at plugin activation.
+ * The Node half is an ordinary ESM library (`lib/index.js`). The browser half
+ * (`lib/client.js`) is the harness loader's lazy-CJS factory artifact — every
+ * module-table specifier stays a `require` answered by the Web/Desktop shell
+ * (`0.1.x–0.2.x` static table, `0.3.0+` static modules + `@deepseek-ai/dsh-client-ui-react`).
+ * Anything outside the table is inlined so activation never throws on an
+ * unknown module specifier.
  */
 
 import { build } from 'esbuild'
 import { execFileSync } from 'node:child_process'
-import { mkdirSync } from 'node:fs'
+import { mkdirSync, rmSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import { join, resolve } from 'node:path'
@@ -20,25 +20,25 @@ const root = fileURLToPath(new URL('..', import.meta.url))
 const tscBin = fileURLToPath(new URL('../node_modules/typescript/bin/tsc', import.meta.url))
 
 /**
- * Output directory, overridable so `scripts/check-dist.mjs` can build beside the
- * committed dist and compare the two without disturbing a working tree.
+ * Output directory, overridable so `scripts/verify/check-dist.mjs` can build
+ * beside the committed dist and compare the two without disturbing the tree.
  */
 const outIndex = process.argv.indexOf('--outdir')
 const outDir = outIndex === -1 ? join(root, 'lib') : resolve(process.argv[outIndex + 1])
+const typesDir = join(outDir, 'types')
+rmSync(typesDir, { recursive: true, force: true })
 mkdirSync(outDir, { recursive: true })
 
 const manifest = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'))
 const id = manifest.name
 
 /**
- * Specifiers left as `require()` for the shell's module table to answer. The
- * table differs by train: 0.1.1 answers the seven below minus
- * `@deepseek-ai/dsh-client-store`, 0.1.7 answers all eight plus
- * `@deepseek-ai/dsh-client-ui-dockkit`. A bundle may therefore only require
- * what the oldest supported shell answers — CI's purity step enforces that,
- * and `scripts/smoke-boot.mjs` evaluates the served bundle against each
- * train's real table. The rest of this package's imports are type-only and
- * erase before they reach the bundler.
+ * Specifiers left as `require()` for the shell's module table to answer.
+ *
+ * The client bundle purity gate enforces that this bundle actually requires
+ * only the universal React baseline (`react`, `react/jsx-runtime`, `react-dom`
+ * for `createPortal`), which every supported shell provides (0.1.x–0.2.x inline
+ * table and 0.3.0+ `@deepseek-ai/dsh-client-ui-react`).
  */
 const MODULE_TABLE = [
   'react',
@@ -49,6 +49,7 @@ const MODULE_TABLE = [
   '@deepseek-ai/dsh-client-store',
   '@deepseek-ai/dsh-client-ui-slots',
   '@deepseek-ai/dsh-client-ui-primitives',
+  '@deepseek-ai/dsh-client-ui-dockkit',
 ]
 
 /** Node-half externals: everything a real install materializes on disk. */
@@ -79,7 +80,7 @@ for (const config of TSCONFIGS) {
   const args = [tscBin, '-p', config]
   // `--outDir` on the command line overrides the config's, which is what keeps
   // a dist check from writing over the committed declarations.
-  if (outDir !== join(root, 'lib')) args.push('--outDir', join(outDir, 'types'))
+  if (outDir !== join(root, 'lib')) args.push('--outDir', typesDir)
   execFileSync(process.execPath, args, { cwd: root, stdio: 'inherit' })
 }
 

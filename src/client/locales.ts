@@ -8,7 +8,7 @@
 export type ViewerKey =
   | 'title.image' | 'title.video' | 'title.audio' | 'title.pdf' | 'title.document' | 'title.html' | 'title.file'
   | 'title.readImage'
-  | 'state.running' | 'state.loading' | 'state.loadFailed' | 'state.retry'
+  | 'state.preparing' | 'state.running' | 'state.loading' | 'state.loadFailed' | 'state.retry'
   | 'state.unavailable' | 'state.unsupported'
   | 'badge.inContext' | 'badge.screenOnly'
   | 'action.open' | 'action.openNew' | 'action.openSidebar' | 'action.close' | 'action.expand' | 'action.collapse'
@@ -25,6 +25,7 @@ export const zh: Record<ViewerKey, string> = {
   'title.html': '网页',
   'title.file': '文件',
   'title.readImage': '读入图片',
+  'state.preparing': '准备中',
   'state.running': '读取中',
   'state.loading': '加载中',
   'state.loadFailed': '加载失败，点击重试',
@@ -54,6 +55,7 @@ export const en: Record<ViewerKey, string> = {
   'title.html': 'Page',
   'title.file': 'File',
   'title.readImage': 'Image read',
+  'state.preparing': 'Preparing',
   'state.running': 'Reading',
   'state.loading': 'Loading',
   'state.loadFailed': 'Failed to load — click to retry',

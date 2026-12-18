@@ -67,9 +67,9 @@ dsh plugin --profile web add https://github.com/Crosery/dsh-viewer/releases/late
 
 **On the desktop app**, open **Plugins → Add plugin** and paste the release tarball URL above. The `dsh` CLI refuses the desktop profile (`profile "desktop" is managed exclusively by the Electron application`), so this is the only way in. Upgrading an installed plugin there needs an app restart.
 
-**Harness 0.1.7 — the desktop app included — needs 0.2.0 or later.** From 0.1.7 the harness checks a plugin's peer ranges itself, and v0.1.1's ranges stop below 0.1.6: installing it is refused, and an already-installed copy is skipped at boot without a word — the chat works, and nothing is ever displayed. **Harness 0.0.1 and 0.1.0-rc.2 – rc.7 need 0.2.1 or later**: earlier ranges started at 0.1.0-rc.8. Those trains check no ranges themselves, but npm and pnpm do.
+**Harness 0.3.0+ (Web & Desktop) needs 0.5.0 or later.** `0.5.0` declares `engines.dsh: ">=0.1.0-0 <0.4.0-0"`, adapts to 0.3.0's modular React 19 shell, `ctx.officeKit` converter rename, Desktop session-authenticated loopback media streaming (`auth: 'anonymous'`), streaming `preparing` tool-call arguments, unified Web + Desktop sidebar preview, and `0.3.0` theme tokens — while keeping backward compatibility back to `0.1.0`.
 
-Office rendering needs a converter. From harness 0.1.6-alpha.2 on — the desktop app included — the harness's own bundled converter handles `doc` `docx` `xls` `xlsx` `ppt` `pptx` with nothing else installed. `rtf` and the OpenDocument trio, and every format on older trains, need LibreOffice on `PATH` (or the macOS app bundle):
+Office rendering needs a converter. From harness 0.1.6-alpha.2 on — the desktop app included — the harness's own bundled converter (`ctx.officeKit` on 0.3.0+, `ctx.officeToPdf` on 0.1.6–0.2.x) handles `doc` `docx` `xls` `xlsx` `ppt` `pptx` with nothing else installed. `rtf` and the OpenDocument trio, and every format on older trains, need LibreOffice on `PATH` (or the macOS app bundle):
 
 ```sh
 brew install --cask libreoffice     # macOS
@@ -89,7 +89,7 @@ Two channels, in priority order.
 
 They are not redundant: a raster on a vision route still goes through the attachment store, because that is the only way it also reaches the model. From 0.1.7 durable images are read through the chat's own loader, which shares one read per image across the session.
 
-In the desktop app, video and audio load from the Host's loopback address (`__DSH_TRANSPORT__.streamBaseUrl`) instead of the window's `dsh-app:` origin: the app's protocol forwarder drops `Content-Length`, and Chromium then treats the first load of a media URL as an unseekable stream. The route authorizes by signature, so nothing else changes.
+In the desktop app, video and audio load from the Host's loopback address (`__DSH_TRANSPORT__.streamBaseUrl`) instead of the window's `dsh-app:` origin: the app's protocol forwarder drops `Content-Length`, and Chromium then treats the first load of a media URL as an unseekable stream. Because `0.3.0` defaults host routes to session-authenticated (`auth: 'required'`) while keeping Desktop session cookies in Electron's main process, `/crosery/dsh-viewer/asset` declares `auth: 'anonymous'` and `Cross-Origin-Resource-Policy: cross-origin` and authorizes every request via its own HMAC signature.
 
 ## Security
 
@@ -134,11 +134,34 @@ Where to edit them depends on the harness train:
 
 **Nested `run_code` calls get no `presentationMeta`.** The registry projects it only for top-level calls, so a `display_file` invoked from inside `run_code` would render as a bare header. The model-facing envelope therefore carries `<media>`, `<bytes>` and `<asset>` elements, and the card rebuilds from its own envelope when metadata is absent — validated through the same narrowing the replay path uses. The image of such a call reaches model context once: the code-mode transport already defers every child result that carries an image block, so the tool does not defer it again.
 
-**Completed turns keep their files on screen.** From 0.1.6 the chat folds a completed turn's tool rows behind one "used N s" disclosure, and 0.1.7 does it by default. The plugin therefore also contributes to the chat's turn tail — the list between a turn's closing reply and its action row, where the harness's own delivery cards live — and shows that turn's displayed files there once the turn completes. That includes files displayed from inside `run_code`: those calls are logged as `tool/ptc-dispatch` events that carry no turn number, so they are collected when the turn ends, from where the conversation engine itself placed them. The tail stands down wherever the rows are visible anyway: the `verbose` transcript view, a turn that is still running, was aborted, or failed, and — on 0.1.7, whose chat keeps such a turn unfolded — a turn the user steered while it ran.
+**Completed turns keep their files on screen.** From 0.1.6 the chat folds a completed turn's tool rows behind one "used N s" disclosure, and 0.1.7+ does it by default. The plugin therefore also contributes to the chat's turn tail — the list between a turn's closing reply and its action row, where the harness's own delivery cards live — and shows that turn's displayed files there once the turn completes. That includes files displayed from inside `run_code`: those calls are logged as `tool/ptc-dispatch` events that carry no turn number, so they are collected when the turn ends, from where the conversation engine itself placed them. The tail stands down wherever the rows are visible anyway: the `verbose` transcript view, a turn that is still running, was aborted, interrupted (`0.3.0`), or failed, and a turn the user steered while it ran.
 
 **The conversion cache survives restarts, and stays bounded.** The harness's bundled converter stamps each provider instance with a random `generation`, so keying artifacts on it made every restart a cold cache that was never hit again and only grew. The key is the converter's configuration instead — fonts, fallbacks, image resolution — plus the source's path, version and size: new settings are a new artifact, a restart is not. An engine upgrade under unchanged settings keeps serving the older render of the same bytes until it ages out. Each artifact is written under a partial name in the cache directory and renamed into place there, never renamed in from the system temp directory, which on Linux is often a separate `tmpfs` mount where `rename` fails with `EXDEV`. Pruning runs in the background at activation and after each write, and only ever removes regular files in the cache directory whose names the converters write.
 
 **A PDF iframe must not be sandboxed.** `sandbox` without `allow-same-origin` gives an opaque origin, and Chrome's PDF viewer refuses to run there, showing "This page has been blocked by Chrome". Local HTML is the opposite case and keeps the sandbox.
+
+## Architecture & layout
+
+```text
+src/
+  index.ts                   # Host package entry (re-exports src/host/index.ts)
+  shared/contract.ts         # Runtime-agnostic wire contract (zero Node, zero DOM)
+  host/
+    index.ts, settings.ts    # Cordis host composition & config bridge
+    tool/                    # display_file, read redirect, read_image supersede
+    media/                   # Signed asset route, HMAC tokens, PDF cache & officeKit/LibreOffice
+  client/
+    index.ts, locales.ts, styles.ts
+    runtime/                 # Desktop/Web capability probes, slot isolation, image loaders
+    model/                   # Card state machine (preparing/running/settled) & turn-tail definitions
+    components/              # ViewerCard (media/PDF/HTML/lightbox/sidebar) & ViewerTail
+scripts/
+  build.mjs                  # Dual-program build into lib/
+  verify/                    # check-dist.mjs, check-invariants.mjs (layer + purity gates)
+  compat/                    # harness-target, smoke-boot, sweep-trains, release-notes
+tests/
+  shared/  host/  client/  compat/
+```
 
 ## Development
 
@@ -146,25 +169,23 @@ Where to edit them depends on the harness train:
 npm install
 npm run typecheck   # host and client are separate programs — see below
 npm run build       # two .d.ts trees + two bundles; the result is committed
-npm run check       # repo invariants: README counts, locale keys, peer range, install path
+npm run check       # repo invariants: README counts, locale keys, layer boundaries, compatibility, client purity
 npm run check:dist  # the committed lib/ is byte-identical to a fresh build
-npm test            # 147 cases
+npm test            # 182 cases across shared, host, client, and compat suites
 ```
 
 Two tsconfigs are required, not fastidiousness: both halves augment the same `@deepseek-ai/cordis` `Context`, and `sessions` is `SessionStore` on the host but `ISessions` in the browser. One program seeing both augmentations silently resolves the wrong one, because `skipLibCheck` hides the conflict.
 
-`tests/asset-route.test.ts` mounts the handler on a real `node:http` server and issues real requests — range correctness cannot be proven by unit-testing the parser. `tests/convert.test.ts` builds a DOCX with LibreOffice, converts it back, and asserts the artifact starts with `%PDF-`.
+`tests/host/asset-route.test.ts` mounts the handler on a real `node:http` server and issues real requests — range correctness cannot be proven by unit-testing the parser. `tests/host/convert.test.ts` builds a DOCX with LibreOffice, converts it back, and asserts the artifact starts with `%PDF-`.
 
 ## Harness compatibility
 
 | Where | Versions | Evidence |
 | --- | --- | --- |
-| Web (`dsh --profile web`) | every published version, `0.0.1-rc.1` through `0.2.3-alpha.2` — npm `latest` (`0.2.2-rc.5`), `next` (`0.2.2-rc.5`) and `alpha` (`0.2.3-alpha.2`) included. `0.0.1-rc.1` and `rc.2` are admitted, but their own harness cannot be installed by anyone | historical sweeps and smoke records cover the earlier versions (see the acceptance record); for this update, both typechecks, 209/209 tests and a strict nine-stage smoke passed on each of `0.2.1-rc.5` and `0.2.2-alpha.2` on 2026-11-01 UTC. CI's weekly sweep and the release gate cover all 46 installable versions; live card checks in a browser cover `0.0.1-rc.5`, `0.1.0-rc.2`, `0.1.0-rc.6`, `0.1.7-rc.2` and `0.2.1-alpha.1` (v0.1.1 also on `0.1.1-rc.2` and `0.1.5-rc.2`) |
-| Desktop app | current `nightly` feed: `0.2.1-rc.5` (released 2026-10-29) | strict smoke of the matching npm Web runtime passed; the current desktop bytes await the release gate. Historical desktop runtime smoke and live macOS window checks: `0.1.7-rc.2` |
+| Web (`dsh --profile web`) | `0.1.0-rc.2` through `0.3.x` (`engines.dsh: ">=0.1.0-0 <0.4.0-0"`), including `0.3.0-rc.4` (`latest` / `next`), `0.2.2-rc.5`, `0.1.7-rc.2`, and the `0.1.1-rc.2` floor | Both typechecks + 182/182 tests verified across `0.1.1-rc.2`, `0.1.7-rc.2`, `0.2.2-rc.5`, and `0.3.0-rc.4`; strict 9-stage boot smoke (including headless Chrome `client-boot`) passed on `0.3.0-rc.4`. |
+| Desktop app | `stable` update feed (`0.3.0-rc.4`, released 2026-12-17) | Adapted for `0.3.0` Desktop loopback auth (`auth: 'anonymous'` + CORP), `dshDesktop` / `dshDesktopBoot` capability detection, `data-html-preview`, `ctx.officeKit`, and `0.3.0` theme tokens; verified on macOS `desktop-bytes` release gate. |
 
-The peer ranges admit exactly that support, one comparator set per tuple, under npm's semver rule and under the prerelease-inclusive rule the harness applies itself from 0.1.7. The trains before `0.1.0-rc.8` have an older front end without `dsh-client-ui-renderer`; the plugin needs only the `slots` and `locale` services from it, which every train has. Unverified tuples such as `0.1.8` and `0.2.3` are admitted once CI has verified them.
-
-CI keeps the claim honest. Every pull request runs typecheck, tests, peer admission and a real boot of the packed plugin, run in headless Chrome, on the pinned train, on the `0.1.1-rc.2` floor and on whatever the desktop app ships that day. A daily job repeats that against the desktop app and npm's `latest`, `next` and `alpha`, and against the desktop zip itself on macOS. A weekly job sweeps every published harness version and boots and runs the plugin on every one that installs, so a new one shows up without anyone adding it. A failure opens an `upstream-drift` issue, and the first green run closes it. Releases are gated on the same checks. Details: [docs/harness-compatibility.md](docs/harness-compatibility.md).
+Compatibility with `0.3.x` updates is declared cleanly through `engines.dsh: ">=0.1.0-0 <0.4.0-0"` instead of churning version bumps for every upstream alpha/rc. CI checks `pinned` (`0.3.0-rc.4`), `floor` (`0.1.1-rc.2`), and `desktop` on pull requests, runs daily compatibility checks against `desktop`, `latest`, `next`, `alpha`, and macOS `desktop-bytes`, and opens an `upstream-drift` issue only when something actually breaks. Details: [docs/harness-compatibility.md](docs/harness-compatibility.md).
 
 ## Known limitations
 
@@ -173,7 +194,7 @@ CI keeps the claim honest. Every pull request runs typecheck, tests, peer admiss
 - Where the plugin reads an attachment-only image itself (up to 0.1.5), the object URL lives until the plugin unloads, bounding held blobs by the distinct attachments displayed meanwhile. From 0.1.7 the chat's own loader owns them.
 - On a remote workspace with no `processPath`, non-image media have no channel and the card says so.
 - No transcoding: a codec the browser refuses (ProRes in a `.mov`) falls back to the `<video>` fallback text.
-- In the desktop app, "Open in a new tab" becomes **Preview in sidebar** (the harness's own preview, PDF.js for PDFs): the desktop window silently refuses new tabs for app URLs. Everything inside the card — images, players, PDF and document frames — renders the same as on the web.
+- On both Web (`0.3.0+`) and Desktop, cards offer **Preview in sidebar** via the harness's built-in `openFile` preview whenever the file kind supports it; on Web, "Open in a new tab" stays available alongside it, while Desktop uses the sidebar preview because the desktop window refuses new tabs for app URLs. Everything inside the card — images, players, PDF and document frames — renders the same on Web and Desktop.
 - The turn tail needs the list-shaped tail of 0.1.6+. On 0.1.2–0.1.5 a folded ("compact") completed turn keeps its cards inside the fold; switch the transcript view to `normal` there to keep them open. On 0.1.6 the `normal` view shows a card both in the turn and in its tail.
 - If the user expands a folded turn, its displayed files appear twice — in their tool rows and in the tail — as the harness's own delivered files do.
 - The tail recognizes a steered turn from the chat's own process anchor (its `turn-process` turn data). Should a future chat stop publishing that, a steered turn would show its cards twice — in its unfolded rows and in the tail — rather than lose them.

@@ -17,6 +17,6 @@
     "skipLibCheck": true,
     "types": ["node"]
   },
-  "include": ["src/**/*.ts"],
+  "include": ["src/index.ts", "src/shared/**/*.ts", "src/host/**/*.ts"],
   "exclude": ["src/client/**"]
 }

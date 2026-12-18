@@ -8,7 +8,7 @@
 npm run typecheck && npm test && npm run check
 ```
 
-`npm run check` 是不变量检查器（`scripts/check-invariants.mjs`），专抓 diff 藏得住的漂移：README 里的数字与 `MEDIA_TABLE` 对不上、中英词典少一个键、peer 范围排除了自己 pin 的预发布版本。里面每一条都对应一个真实发生过或差点发生的缺陷，所以它报错时值得读，而不是绕过去。
+`npm run check` 是不变量检查器（`scripts/verify/check-invariants.mjs`），专抓 diff 藏得住的漂移：README 里的数字与 `MEDIA_TABLE` 对不上、中英词典少一个键、三层架构越界、兼容范围排除了钉住的版本。里面每一条都对应一个真实发生过或差点发生的缺陷，所以它报错时值得读，而不是绕过去。
 
 ## 提交信息
 
@@ -37,12 +37,12 @@ happens at all.
 
 | 检查 | 触发 | 守住什么 |
 | --- | --- | --- |
-| `CI` → `node 22.19`、`node 24` | push、PR | 两个半边 typecheck、构建、194 个测试、不变量、产物新鲜度、客户端 bundle 纯度、打包产物内容 |
-| `CI` → `harness / harness@pinned`、`harness / harness@floor` | push、PR | 在钉住的版本和 `0.1.1-rc.2` 最低线上：对着该版本的包跑类型检查和测试、两种 semver 规则下的 peer 接纳检查，以及打包后插件在真实 `dsh --profile web` 里的启动冒烟 |
-| `CI` → `desktop / harness@desktop` | push、PR | 在桌面版今天分发的版本上跑同样四个阶段。会显示，但不是必需检查：更新源可能在 PR 开着的时候变动 |
+| `CI` → `node 22.19`、`node 24` | push、PR | 两个半边 typecheck、构建、完整测试套件、不变量与三层架构边界、产物新鲜度、客户端 bundle 纯度、打包产物内容 |
+| `CI` → `harness / harness@pinned`、`harness / harness@floor` | push、PR | 在钉住的版本（`0.3.0-rc.4`）和 `0.1.1-rc.2` 最低线上：对着该版本的包跑类型检查和测试、兼容范围接纳检查，以及打包后插件在真实 `dsh --profile web` 里的启动冒烟 |
+| `CI` → `desktop / harness@desktop` | push、PR | 在桌面版今天分发的版本（`stable` 更新源）上跑同样四个阶段。会显示，但不是必需检查：更新源可能在 PR 开着的时候变动 |
 | `PR review` → `invariants` | PR，含 fork | 同一套不变量检查，外部贡献者拿到一样的反馈 |
 | `PR review` → `claude` | 本仓库的 PR，且配了 `ANTHROPIC_API_KEY` | 判断题：展示器纯度、卡片降级、声明是否属实、测试能否证伪 |
-| `Harness compatibility` | 每天、每周、手动 | 每天：桌面版、npm 的 `latest` / `next` / `alpha`，以及桌面版压缩包本身；每周：每一个已发布的 harness 版本，凡能装上的都跑启动冒烟。负责开关 `upstream-drift` issue——见 [harness-compatibility.zh.md](harness-compatibility.zh.md) |
+| `Harness compatibility` | 每天、每周、手动 | 每天：桌面版、npm 的 `latest` / `next` / `alpha`，以及桌面版压缩包本身；每周：0.1.x / 0.2.x / 0.3.x 代表版本线与桌面版压缩包。负责开关 `upstream-drift` issue——见 [harness-compatibility.zh.md](harness-compatibility.zh.md) |
 
 分支保护里的必需检查是两条 `node`、`harness / harness@pinned` 和 `harness / harness@floor`。
 

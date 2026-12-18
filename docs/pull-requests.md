@@ -8,7 +8,7 @@
 npm run typecheck && npm test && npm run check
 ```
 
-`npm run check` is the invariant checker (`scripts/check-invariants.mjs`). It catches the drifts a diff hides: a README count that no longer matches `MEDIA_TABLE`, a locale dictionary short one key, a peer range that excludes the prerelease it is pinned to. Every rule in it corresponds to a defect that shipped or nearly did, so a failure is worth reading rather than working around.
+`npm run check` is the invariant checker (`scripts/verify/check-invariants.mjs`). It catches the drifts a diff hides: a README count that no longer matches `MEDIA_TABLE`, a locale dictionary short one key, an architecture boundary violation, or a compatibility range that excludes the pinned train. Every rule in it corresponds to a defect that shipped or nearly did, so a failure is worth reading rather than working around.
 
 ## Commit messages
 
@@ -37,12 +37,12 @@ Keep the branch rebased on `main` rather than merging `main` into it — the his
 
 | Check | Trigger | What it guards |
 | --- | --- | --- |
-| `CI` → `node 22.19`, `node 24` | push, PR | typecheck (both halves), build, 194 tests, invariants, dist freshness, client bundle purity, packed-tarball contents |
-| `CI` → `harness / harness@pinned`, `harness / harness@floor` | push, PR | on the pinned train and on the `0.1.1-rc.2` floor: typecheck and tests against that version's packages, peer admission under both semver rules, and a boot smoke of the packed plugin in a real `dsh --profile web` |
-| `CI` → `desktop / harness@desktop` | push, PR | the same four stages on the version the desktop app ships today. Visible, but not a required check: the feed can move under an open PR |
+| `CI` → `node 22.19`, `node 24` | push, PR | typecheck (both halves), build, full test suite, invariants & architecture boundaries, dist freshness, client bundle purity, packed-tarball contents |
+| `CI` → `harness / harness@pinned`, `harness / harness@floor` | push, PR | on the pinned train (`0.3.0-rc.4`) and on the `0.1.1-rc.2` floor: typecheck and tests against that version's packages, compatibility admission, and a boot smoke of the packed plugin in a real `dsh --profile web` |
+| `CI` → `desktop / harness@desktop` | push, PR | the same four stages on the version the desktop app ships today (`stable` feed). Visible, but not a required check: the feed can move under an open PR |
 | `PR review` → `invariants` | PR, forks included | the same invariant checker, so an external contributor gets the same feedback |
 | `PR review` → `claude` | PR from this repo, only when `ANTHROPIC_API_KEY` exists | judgement: purity of display projections, card degradation, claim accuracy, whether the tests could falsify anything |
-| `Harness compatibility` | daily, weekly, manual | daily: the desktop app, npm `latest` / `next` / `alpha`, and the desktop zip itself; weekly: every published harness version, with a boot smoke on every one that installs. Opens and closes `upstream-drift` issues — see [harness-compatibility.md](harness-compatibility.md) |
+| `Harness compatibility` | daily, weekly, manual | daily: the desktop app, npm `latest` / `next` / `alpha`, and the desktop zip itself; weekly: representative 0.1.x / 0.2.x / 0.3.x trains + desktop zip. Opens and closes `upstream-drift` issues — see [harness-compatibility.md](harness-compatibility.md) |
 
 The required checks in branch protection are the two `node` legs, `harness / harness@pinned` and `harness / harness@floor`.
 

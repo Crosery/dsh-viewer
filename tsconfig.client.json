@@ -1,5 +1,5 @@
 {
-  "//": "Browser half. `src/contract.ts` is compiled by both configs — it is the shared module and carries no Context augmentation of its own, so the duplicate declaration emit is identical either way.",
+  "//": "Browser half. `src/shared/contract.ts` is compiled by both configs — it is the shared module and carries no Context augmentation of its own, so the duplicate declaration emit is identical either way.",
   "compilerOptions": {
     "target": "ES2024",
     "lib": ["ES2024", "DOM", "DOM.Iterable"],
@@ -18,5 +18,5 @@
     "skipLibCheck": true,
     "types": []
   },
-  "include": ["src/client/**/*.ts", "src/client/**/*.tsx", "src/contract.ts"]
+  "include": ["src/client/**/*.ts", "src/client/**/*.tsx", "src/shared/**/*.ts"]
 }

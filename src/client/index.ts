@@ -43,29 +43,29 @@ import type { SessionId } from '@deepseek-ai/dsh-api-remotes/client'
 import type {} from '@deepseek-ai/dsh-client-locale/client'
 import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
 import type {} from '@deepseek-ai/dsh-client-ui-tool/client'
-import { DISPLAY_TOOL, READ_IMAGE_TOOL } from '../contract.ts'
-import { ViewerCard, type ViewerCardInjected } from './ViewerCard.tsx'
-import { ViewerTail, type ViewerTailInjected } from './ViewerTail.tsx'
+import { DISPLAY_TOOL, READ_IMAGE_TOOL } from '../shared/contract.ts'
+import { ViewerCard, type ViewerCardInjected } from './components/ViewerCard.tsx'
+import { ViewerTail, type ViewerTailInjected } from './components/ViewerTail.tsx'
 import { en, zh, type ViewerKey } from './locales.ts'
 import { installViewerStyles } from './styles.ts'
-import { foldSourceOf, viewerTurnDefinitions } from './turn-tail.ts'
+import { foldSourceOf, viewerTurnDefinitions } from './model/turn-tail.ts'
 import {
   READ_IMAGE_PRIORITY, TURN_TAIL_SLOT, VIEWER_NS, contribute, turnTailJoinable, type LooseSlots,
-} from './registration.ts'
+} from './runtime/registration.ts'
 
-export type { CardState } from './card-model.ts'
-export { cardModel, argumentPathOf, contentImageOf } from './card-model.ts'
-export type { ViewerCardInjected, ViewerCardOwner } from './ViewerCard.tsx'
-export { imageLoaderFor, type OwnerImageLoader, type ViewerSources } from './sources.ts'
-export type { ViewerTailInjected } from './ViewerTail.tsx'
+export type { CardState } from './model/card-model.ts'
+export { cardModel, argumentPathOf, contentImageOf } from './model/card-model.ts'
+export type { ViewerCardInjected, ViewerCardOwner } from './components/ViewerCard.tsx'
+export { imageLoaderFor, type OwnerImageLoader, type ViewerSources } from './runtime/sources.ts'
+export type { ViewerTailInjected } from './components/ViewerTail.tsx'
 export type { ViewerKey } from './locales.ts'
-export { isDesktopShell, mediaSourceFor } from './host.ts'
-export { READ_IMAGE_PRIORITY, TURN_TAIL_SLOT, VIEWER_NS, contribute, turnTailJoinable } from './registration.ts'
+export { formatDisplayPath, isDesktopShell, mediaSourceFor, sidebarPreviewSupported } from './runtime/host.ts'
+export { READ_IMAGE_PRIORITY, TURN_TAIL_SLOT, VIEWER_NS, contribute, turnTailJoinable } from './runtime/registration.ts'
 export {
   VIEWER_INPUT, VIEWER_NESTED, VIEWER_TURN_DATA, VIEWER_TURN_END, displayedValueOf, foldSourceOf, foldsCompletedTurns,
   hasInterleavedInput, humanInputDefinition, nestedDisplayDefinition, tailDisplays, turnEndDefinition, turnStaysOpen,
   viewerTurnDefinition, viewerTurnDefinitions,
-} from './turn-tail.ts'
+} from './model/turn-tail.ts'
 
 declare module '@deepseek-ai/dsh-client-ui-slots' {
   interface LocaleNamespaceMap {

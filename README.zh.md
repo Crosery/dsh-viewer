@@ -61,9 +61,9 @@ dsh plugin --profile web add https://github.com/Crosery/dsh-viewer/releases/late
 
 **桌面版**：打开**插件 → 添加插件**，粘贴上面那条 release 压缩包地址。`dsh` 命令行拒绝操作桌面 profile（`profile "desktop" is managed exclusively by the Electron application`），所以这是唯一的入口。在那里升级已装插件需要重启应用。
 
-**harness 0.1.7（包括桌面版）需要 0.2.0 或更新的版本。** 从 0.1.7 起 harness 会自己检查插件的 peer 范围，而 v0.1.1 的范围止于 0.1.6 以下：安装会被拒绝，已经装好的副本在启动时被悄无声息地跳过——对话照常，但什么文件都不会显示。**harness 0.0.1 与 0.1.0-rc.2 – rc.7 需要 0.2.1 或更新的版本**：更早的范围从 0.1.0-rc.8 起算。那些版本自己不检查范围，但 npm 和 pnpm 会。
+**harness 0.3.0+（含新版桌面端与 Web 端）需要 0.5.0 或更新版本。** `0.5.0` 通过 `engines.dsh: ">=0.1.0-0 <0.4.0-0"` 声明兼容范围，适配了 0.3.0 模块化 React 19 前端、`ctx.officeKit` 转换器改名、桌面端 0.3.0 回环媒体流鉴权（`auth: 'anonymous'`）、`preparing` 阶段流式路径展示、Web 与桌面端统一的右侧栏预览以及 0.3.0 语义主题令牌，同时向下兼容至 `0.1.0`。
 
-Office 渲染需要一个转换器。从 harness 0.1.6-alpha.2 起（包括桌面版），harness 自带的内置转换器就能处理 `doc` `docx` `xls` `xlsx` `ppt` `pptx`，什么都不用装。`rtf` 和三种 OpenDocument 格式，以及更早版本上的所有文档格式，仍需要 LibreOffice（`PATH` 上的 `soffice`，或 macOS 的应用包）：
+Office 渲染需要一个转换器。从 harness 0.1.6-alpha.2 起（包括桌面版），harness 自带的内置转换器（0.3.0+ 为 `ctx.officeKit`，0.1.6–0.2.x 为 `ctx.officeToPdf`）就能处理 `doc` `docx` `xls` `xlsx` `ppt` `pptx`，什么都不用装。`rtf` 和三种 OpenDocument 格式，以及更早版本上的所有文档格式，仍需要 LibreOffice（`PATH` 上的 `soffice`，或 macOS 的应用包）：
 
 ```sh
 brew install --cask libreoffice
@@ -106,7 +106,7 @@ dsh 出厂只有 `read_image`：它存在的目的是把图片塞进**模型上�
 
 两条通道不是冗余：视觉路由上的 PNG 仍然要走附件，因为那是它进入模型上下文的唯一方式。0.1.7 起持久化图片改由对话自带的加载器读取，同一会话里每张图只读一次。
 
-桌面版里，视频和音频从 Host 的回环地址（`__DSH_TRANSPORT__.streamBaseUrl`）加载，而不是窗口的 `dsh-app:` 源：应用的协议转发会去掉 `Content-Length`，Chromium 于是把媒体 URL 的第一次加载当成不可拖动的流。资源路由按签名授权，所以除了源以外什么都不变。
+桌面版里，视频和音频从 Host 的回环地址（`__DSH_TRANSPORT__.streamBaseUrl`）加载，而不是窗口的 `dsh-app:` 源：应用的协议转发会去掉 `Content-Length`，Chromium 于是把媒体 URL 的第一次加载当成不可拖动的流。在 `0.3.0` 中 Host 路由默认开启会话鉴权（`auth: 'required'`），而桌面端会话 Cookie 仅保留在 Electron 主进程中；因此 `/crosery/dsh-viewer/asset` 显式声明 `auth: 'anonymous'` 与 `Cross-Origin-Resource-Policy: cross-origin`，完全由 URL 内的 HMAC 签名完成鉴权。
 
 ## 资源路由的安全边界
 
@@ -160,7 +160,7 @@ dsh 出厂只有 `read_image`：它存在的目的是把图片塞进**模型上�
 
 ## 完成的轮次仍把展示过的文件留在屏幕上
 
-从 0.1.6 起，对话会把一个已完成轮次的工具行（包括本插件的卡片）收进一条「用时 N 秒」的折叠行，0.1.7 起这是默认行为。一个存在的意义就是把文件摆到用户眼前的插件，答案一出来卡片就被收起来了。所以插件同时往对话的轮次尾部（turn tail）贡献一项——就是轮次收尾回复和操作行之间那一栏，harness 自己的交付文件卡片也放在那里——在轮次完成后把这一轮展示过的文件显示在那里。从 `run_code` 里展示的文件也算：这类调用记成 `tool/ptc-dispatch` 事件，不带轮次号，所以在轮次结束时按对话引擎自己给它们定的位置收集。凡是工具行本来就看得见的地方，尾部都不出现：`verbose` 对话视图，仍在运行、被中止或出错的轮次，以及在 0.1.7 上用户在运行途中插话（steer）过的轮次——0.1.7 的对话不会折叠这种轮次。
+从 0.1.6 起，对话会把一个已完成轮次的工具行（包括本插件的卡片）收进一条「用时 N 秒」的折叠行，0.1.7+ 起这是默认行为。一个存在的意义就是把文件摆到用户眼前的插件，答案一出来卡片就被收起来了。所以插件同时往对话的轮次尾部（turn tail）贡献一项——就是轮次收尾回复和操作行之间那一栏，harness 自己的交付文件卡片也放在那里——在轮次完成后把这一轮展示过的文件显示在那里。从 `run_code` 里展示的文件也算：这类调用记成 `tool/ptc-dispatch` 事件，不带轮次号，所以在轮次结束时按对话引擎自己给它们定的位置收集。凡是工具行本来就看得见的地方，尾部都不出现：`verbose` 对话视图，仍在运行、被中止、被打断（`interrupted`，0.3.0）或出错的轮次，以及用户在运行途中插话（steer）过的轮次。
 
 ## 配置
 
@@ -196,14 +196,37 @@ dsh plugin --profile web add github:crosery/dsh-viewer     # 或本地开发：l
 
 本地开发时客户端半边有个坑：装的 `dsh-client-modules@0.1.1-rc.2` 用 `require.resolve(spec + "/package.json")` 解析清单，**只认包名不认文件绝对路径**。所以 `--patch` 里写 `name: /abs/path/lib/index.js` 只会加载 Host 半边，客户端 bundle 静默不进 boot 图。让包能按名字解析（`link:` 或 symlink 进 profile 的 `node_modules`），patch 行写包名。
 
+## 架构与目录结构
+
+```text
+src/
+  index.ts                   # Host 对外入口（re-export src/host/index.ts）
+  shared/contract.ts         # 纯共享契约（零 Node、零 DOM、零 schemastery）
+  host/
+    index.ts, settings.ts    # Cordis Host 装配与配置桥接
+    tool/                    # display_file 工具、read 重定向、read_image 屏蔽
+    media/                   # 签名资源路由、HMAC 令牌、PDF 缓存与 officeKit/LibreOffice 转换
+  client/
+    index.ts, locales.ts, styles.ts
+    runtime/                 # 桌面/Web 能力探测、插槽隔离注册、附件加载器
+    model/                   # 卡片状态机（preparing/running/settled）与轮次尾部 Definition
+    components/              # ViewerCard（媒体/PDF/HTML/灯箱/侧边栏）与 ViewerTail
+scripts/
+  build.mjs                  # 双 program 构建至 lib/
+  verify/                    # check-dist.mjs、check-invariants.mjs（三层边界 + 纯度门）
+  compat/                    # harness-target、smoke-boot、sweep-trains、release-notes
+tests/
+  shared/  host/  client/  compat/
+```
+
 ## 验证
 
 ```sh
 npm run typecheck     # 两个 program 分开检查
 npm run build         # 两份 .d.ts + 两个 bundle（产物提交进仓库，改动后要一并提交）
-npm run check         # 仓库不变式（README 计数、locale 键、peer 范围、安装路径）
+npm run check         # 仓库不变式（README 计数、locale 键、三层边界、兼容范围、客户端纯度）
 npm run check:dist    # 提交的 lib/ 与重新构建逐字节一致
-npm test              # 147 个用例
+npm test              # 182 个用例（shared / host / client / compat）
 ```
 
 v0.1.1 时在真实环境跑通（`dsh 0.1.1-rc.2`，Node 26.7.0，claude-sonnet-5 路由，headless Chrome 驱动；0.2.0 在 0.1.7-rc.2 的 Web 与桌面版上的实测见 [docs/acceptance.zh.md](docs/acceptance.zh.md)）：
@@ -219,7 +242,7 @@ v0.1.1 时在真实环境跑通（`dsh 0.1.1-rc.2`，Node 26.7.0，claude-sonnet
 - **嵌套 `run_code` 调用有内容**：`# Code · Display page.html via display_file tool` 的子行下面，iframe 内真的渲染出了页面正文，且该 frame 仍带 `sandbox="allow-scripts allow-forms allow-popups"`。
 - **资源路由**：`Range: bytes=4-9` → 206 + 精确 6 字节；`bytes=-4` → 尾部；`bytes=999999-` → 416 + `bytes */25515`；伪造签名、把路径换到 `/etc/passwd`、无签名 → 全部 404；POST → 405。
 
-`tests/asset-route.test.ts` 把 handler 挂在真的 `node:http` 上跑真的请求：Range 的正确性无法靠解析器单测证明，必须看响应到底带了哪些字节和头。`tests/convert.test.ts` 用 LibreOffice 自己造 DOCX 再转回 PDF，断言产物头四字节是 `%PDF-`，并验证二次调用命中缓存不重写产物。
+`tests/host/asset-route.test.ts` 把 handler 挂在真的 `node:http` 上跑真的请求：Range 的正确性无法靠解析器单测证明，必须看响应到底带了哪些字节和头。`tests/host/convert.test.ts` 用 LibreOffice 自己造 DOCX 再转回 PDF，断言产物头四字节是 `%PDF-`，并验证二次调用命中缓存不重写产物。
 
 **两份 tsconfig 是必需的，不是洁癖。** 两个半边都在增强同一个 `@deepseek-ai/cordis` 的 `Context`，而 `sessions` 在 Host 侧是 `SessionStore`、在浏览器侧是 `ISessions`。一个同时看见两份增强的 program 会静默解析到错的那个（`skipLibCheck` 把冲突盖掉了），表现为 `ctx.sessions.binding` 不存在。
 
@@ -235,12 +258,10 @@ v0.1.1 时在真实环境跑通（`dsh 0.1.1-rc.2`，Node 26.7.0，claude-sonnet
 
 | 在哪 | 版本 | 证据 |
 | --- | --- | --- |
-| Web（`dsh --profile web`） | 每一个已发布版本，从 `0.0.1-rc.1` 到 `0.2.3-alpha.2`，包括 npm 的 `latest`（`0.2.2-rc.5`）、`next`（`0.2.2-rc.5`）和 `alpha`（`0.2.3-alpha.2`）。`0.0.1-rc.1` 与 `rc.2` 也被接纳，但它们自己的 harness 谁都装不上 | 早期版本的历史扫描与冒烟见验收记录；本次更新于 2026-11-01 UTC 在 `0.2.1-rc.5` 和 `0.2.2-alpha.2` 上分别通过两份类型检查、209/209 测试与严格九阶段冒烟。CI 每周扫描和 release 门禁覆盖全部 46 个可安装版本；`0.0.1-rc.5`、`0.1.0-rc.2`、`0.1.0-rc.6`、`0.1.7-rc.2` 与 `0.2.1-alpha.1` 上的浏览器实测（v0.1.1 时也在 `0.1.1-rc.2` 与 `0.1.5-rc.2` 上实测过） |
-| 桌面版 | 当前 `nightly` 更新源：`0.2.1-rc.5`（2026-10-29 发布） | 同版本 npm Web 运行时严格冒烟通过；当前桌面版字节等待 release 门禁验证。历史桌面运行时冒烟与 macOS 窗口实测：`0.1.7-rc.2` |
+| Web（`dsh --profile web`） | `0.1.0-rc.2` 至 `0.3.x`（`engines.dsh: ">=0.1.0-0 <0.4.0-0"`），包含 `0.3.0-rc.4`（`latest` / `next`）、`0.2.2-rc.5`、`0.1.7-rc.2` 及 `0.1.1-rc.2` 最低线 | 两份类型检查 + 182/182 测试在 `0.1.1-rc.2`、`0.1.7-rc.2`、`0.2.2-rc.5` 与 `0.3.0-rc.4` 上均通过；`0.3.0-rc.4` 已通过严格九阶段启动冒烟（含无头 Chrome 实际挂载） |
+| 桌面版 | `stable` 更新源（`0.3.0-rc.4`，2026-12-17 发布） | 已适配 0.3.0 桌面端回环鉴权（`auth: 'anonymous'` + CORP）、`dshDesktop`/`dshDesktopBoot` 能力探测、`data-html-preview`、`ctx.officeKit` 与 0.3.0 主题令牌；由 macOS `desktop-bytes` 发版门禁实测 |
 
-peer 范围恰好接纳上面这些支持，每个元组一组比较器，无论按 npm 的 semver 规则，还是按 harness 从 0.1.7 起自己采用的「包含预发布」规则。`0.1.0-rc.8` 之前的版本前端更老，没有 `dsh-client-ui-renderer`；本插件只需要其中的 `slots` 和 `locale` 两个服务，每个版本都有。`0.1.8`、`0.2.3` 等未验证元组等 CI 验证过才接纳。
-
-CI 负责让这份声明保持真实。每个 pull request 都会在钉住的版本、`0.1.1-rc.2` 最低线和桌面版当天分发的版本上，跑类型检查、测试、peer 接纳检查，以及打包后插件的真实启动，并在无头 Chrome 里把它跑起来。每天的任务对桌面版和 npm 的 `latest`、`next`、`alpha` 重复这些检查，并在 macOS 上对桌面版压缩包本身再跑一次冒烟。每周的任务扫描每一个已发布的 harness 版本，在其中每个能装上的版本上启动并运行本插件，所以新版本不需要任何人手动添加就会被测到。失败会开一个 `upstream-drift` issue，第一次全绿的运行会把它关掉。发版也以同样的检查为门禁。详见 [docs/harness-compatibility.zh.md](docs/harness-compatibility.zh.md)。
+对 `0.3.x` 的兼容直接通过 `engines.dsh: ">=0.1.0-0 <0.4.0-0"` 声明，不再随着上游每个 alpha/rc 由机器人刷空版本号提交。CI 在每次 PR 上验证 `pinned`（`0.3.0-rc.4`）、`floor`（`0.1.1-rc.2`）和 `desktop`，每天对 `desktop`、`latest`、`next`、`alpha` 以及 macOS `desktop-bytes` 跑兼容性检查，只在真正出现不兼容时打开 `upstream-drift` issue。详见 [docs/harness-compatibility.zh.md](docs/harness-compatibility.zh.md)。
 
 ## 已知限制
 
@@ -249,7 +270,7 @@ CI 负责让这份声明保持真实。每个 pull request 都会在钉住的版
 - **插件自己读取只有附件的图片时（0.1.5 及以前），对象 URL 要到插件卸载才回收**。上界是这期间显示过的不同附件数量，与出厂对话图库按会话持有的上界同量级。0.1.7 起这些图片由对话自带的加载器持有。
 - 远程 workspace（后端不提供 `processPath`）上，非图片媒体没有可用通道，卡片如实显示「此文件系统后端不提供可预览的本地路径」。
 - 未做视频转码：浏览器放不了的编码（例如 `.mov` 里的 ProRes）会落到 `<video>` 的降级文案上。
-- 桌面版里「在新标签打开」换成**「在侧边栏预览」**（harness 自带的预览，PDF 用 PDF.js）：桌面窗口会静默拒绝指向应用 URL 的新标签。卡片里的内容——图片、播放器、PDF 与文档内嵌框——与 web 上完全一样。
+- 在 Web（`0.3.0+`）与桌面端，只要格式支持侧边栏预览且宿主提供 `openFile`，卡片头部都会提供**「在侧边栏预览」**（harness 自带的预览，PDF 用 PDF.js）；Web 端同时保留「在新标签打开」，桌面端则只用侧边栏预览（桌面窗口会静默拒绝应用 URL 的新标签）。卡片里的内容——图片、播放器、PDF 与文档内嵌框——在 Web 与桌面端完全一致。
 - **轮次尾部需要 0.1.6 起的列表形态。** 在 0.1.2–0.1.5 上，折叠（`compact`）后的已完成轮次会把卡片留在折叠区里；想让它们保持展开，把对话视图切到 `normal`。在 0.1.6 的 `normal` 视图下，卡片会同时出现在轮次里和尾部。
 - 用户展开一个已折叠的轮次时，其中展示过的文件会出现两次——工具行里一次、尾部一次——与 harness 自己的交付文件卡片相同。
 - 尾部靠对话自己的过程锚点（它的 `turn-process` 轮次数据）识别插话过的轮次。如果将来的对话不再发布这份数据，插话过的轮次会把卡片显示两次——展开的工具行里一次、尾部一次——而不是丢掉它们。

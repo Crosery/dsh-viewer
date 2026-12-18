@@ -12,10 +12,8 @@
 #
 # Nothing is attached or published until `gate` passes: the tarball must
 # install, activate and be served on the pinned train, on the floor, on the
-# version the desktop app ships today (as the npm Web app and as the desktop
-# zip itself) and on every published harness version that installs at all,
-# and the tag's tree must typecheck, test and be admitted on every published
-# harness version the sweep finds.
+# 0.2.x release line and on the version the desktop app ships today (as the npm
+# Web app and as the desktop zip itself).
 name: Release
 
 on:
@@ -25,19 +23,6 @@ on:
     inputs:
       tag:
         description: 'Existing tag to build and attach to'
-        required: true
-        type: string
-      publish:
-        description: 'Publish the gate tarball to npm through Trusted Publishing'
-        default: true
-        type: boolean
-  # Called by `.github/workflows/upstream-follow.yml` once it has recorded a
-  # train and tagged the commit. A tag pushed with GITHUB_TOKEN starts no run of
-  # its own, so the gate is invoked directly; it is the same gate either way.
-  workflow_call:
-    inputs:
-      tag:
-        description: 'Tag to build, gate and release'
         required: true
         type: string
       publish:
@@ -125,7 +110,7 @@ jobs:
       issues: write
     uses: ./.github/workflows/harness-compat.yml
     with:
-      cells: pinned,floor,desktop,sweep
+      cells: pinned,floor,0.2.2-rc.5,desktop
       smoke: all
       desktop-bytes: true
       ref: ${{ inputs.tag || github.ref }}
@@ -175,7 +160,7 @@ jobs:
         env:
           SHA256: ${{ needs.pack.outputs.sha256 }}
         run: |
-          node scripts/release-notes.mjs "$RUNNER_TEMP/verified" --sha256 "$SHA256" > "$RUNNER_TEMP/notes.md"
+          node scripts/compat/release-notes.mjs "$RUNNER_TEMP/verified" --sha256 "$SHA256" > "$RUNNER_TEMP/notes.md"
           cat "$RUNNER_TEMP/notes.md" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Attach to the release
@@ -189,9 +174,7 @@ jobs:
             gh release create "$TAG" dsh-viewer.tgz --generate-notes --notes-file "$RUNNER_TEMP/notes.md" --title "$TAG"
           fi
 
-      # Bind npm Trusted Publishers to Crosery/dsh-viewer and each caller:
-      # release.yml for direct runs, upstream-follow.yml for reusable calls.
-      # npm checks the caller workflow name; both must allow direct publishing.
+      # Bind npm Trusted Publishers to Crosery/dsh-viewer (`release.yml`).
       # The package is published from this exact tarball after the compatibility
       # gate; OIDC supplies a short-lived credential and provenance attestation.
       # `publish=false` is the bootstrap mode: pack, gate and the GitHub

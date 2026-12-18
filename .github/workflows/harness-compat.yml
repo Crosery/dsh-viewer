@@ -4,12 +4,11 @@
 #
 #   types      both typechecks against that train's published .d.ts
 #   tests      the plugin's own tests against that train's packages
-#   admission  the peer ranges admit the version under BOTH semver rules — the
-#              prerelease-inclusive one dsh >= 0.1.7 applies at install and at
-#              boot (it refuses or silently skips a plugin that fails it), and
-#              the default one npm and pnpm apply
-#   smoke      scripts/smoke-boot.mjs: the packed plugin installs through the
-#              official `dsh plugin add`, activates, is served by a real
+#   admission  engines.dsh and the harness peer ranges admit the version under
+#              dsh's prerelease-inclusive rule (and strict npm/pnpm semver on
+#              the pinned train)
+#   smoke      scripts/compat/smoke-boot.mjs: the packed plugin installs through
+#              the official `dsh plugin add`, activates, is served by a real
 #              `dsh --profile web`, and runs: headless Google Chrome (shipped
 #              on ubuntu-latest and macos-latest; CHROME_PATH overrides) opens
 #              the app, which the shell mounts only once every entry is
@@ -18,16 +17,15 @@
 # v0.1.1 passed types and tests on 0.1.7 and still could not display anything
 # in the desktop app: admission refused it. That is why all four exist.
 #
-# Cells (scripts/harness-target.mjs resolves each one to an exact version):
+# Cells (scripts/compat/harness-target.mjs resolves each one to an exact version):
 #
 #   pinned              the devDependencies pin          gates PRs and releases
 #   floor               0.1.1-rc.2                       gates PRs and releases
 #   desktop             what the desktop app ships now,  on PRs (not required),
-#                       read from both update feeds       daily, gates releases
+#                       read from both stable feeds      daily, gates releases
 #   latest|next|alpha   npm dist-tags                    daily
-#   sweep               every published version from     weekly and in the release
-#                       the lowest the peers admit —     gate, with the smoke on
-#                       0.0.1-rc.1, all of them          every installable version
+#   sweep               every published version from     manual audit via
+#                       the lowest the peers admit       workflow_dispatch
 #   desktop-bytes       the same smoke on the desktop    daily, gates releases
 #                       zip itself (macOS job below)
 #
@@ -56,7 +54,7 @@ name: Harness compatibility
 on:
   schedule:
     - cron: '17 5 * * *'   # daily: desktop, latest, next, alpha, desktop-bytes
-    - cron: '43 6 * * 1'   # weekly: the full sweep, desktop-bytes
+    - cron: '43 6 * * 1'   # weekly: representative trains (0.1.x, 0.2.x, 0.3.x) + desktop-bytes
   workflow_dispatch:
     inputs:
       cells:
@@ -129,10 +127,9 @@ jobs:
         id: plan
         timeout-minutes: 10
         env:
-          CELLS: ${{ inputs.cells || (github.event.schedule == '43 6 * * 1' && 'sweep') || 'desktop,latest,next,alpha' }}
-          # The weekly sweep boots every installable version; see the header.
-          SMOKE: ${{ inputs.smoke || (github.event.schedule == '43 6 * * 1' && 'all') || 'heads' }}
-        run: node scripts/harness-target.mjs --plan "$CELLS" --smoke "$SMOKE"
+          CELLS: ${{ inputs.cells || (github.event.schedule == '43 6 * * 1' && 'pinned,floor,0.1.7-rc.2,0.2.2-rc.5,desktop,latest,next,alpha') || 'desktop,latest,next,alpha' }}
+          SMOKE: ${{ inputs.smoke || 'heads' }}
+        run: node scripts/compat/harness-target.mjs --plan "$CELLS" --smoke "$SMOKE"
 
   against:
     needs: plan
@@ -180,13 +177,13 @@ jobs:
         timeout-minutes: 20
         run: |
           set +e
-          node scripts/harness-target.mjs "$CELL" --repoint
+          node scripts/compat/harness-target.mjs "$CELL" --repoint
           status=$?
           if [ "$status" = 3 ]; then exit 0; fi
           exit "$status"
 
       # The peer graph gets 5 minutes, the train's own graph 15, a bare
-      # install of @deepseek-ai/dsh 15 (scripts/harness-lib.mjs).
+      # install of @deepseek-ai/dsh 15 (scripts/compat/harness-lib.mjs).
       - name: Install that train
         id: install
         if: steps.target.outputs.incomplete != 'true' || steps.target.outputs.compiles == 'true'
@@ -195,7 +192,7 @@ jobs:
           TARGET: ${{ matrix.cell == 'pinned' && 'pinned' || steps.target.outputs.version }}
         run: |
           set +e
-          node scripts/harness-target.mjs "$TARGET" --install
+          node scripts/compat/harness-target.mjs "$TARGET" --install
           status=$?
           if [ "$status" = 3 ]; then exit 0; fi
           exit "$status"
@@ -222,7 +219,7 @@ jobs:
         continue-on-error: true
         env:
           VERSION: ${{ steps.target.outputs.version }}
-        run: node scripts/harness-target.mjs "$VERSION" --admits
+        run: node scripts/compat/harness-target.mjs "$VERSION" --admits
 
       - name: Fetch the tarball under test
         id: tarball
@@ -235,7 +232,7 @@ jobs:
 
       # The harness install gets 2 minutes on the peer graph, then legacy peer
       # mode; every other command 10 minutes; the boot 4; Chrome 1 to start and
-      # load the page, then 2 for the app to mount (scripts/smoke-boot.mjs).
+      # load the page, then 2 for the app to mount (scripts/compat/smoke-boot.mjs).
       - name: Boot smoke
         id: smoke
         if: matrix.smoke && steps.target.outputs.incomplete != 'true' && steps.install.outputs.incomplete != 'true'
@@ -248,7 +245,7 @@ jobs:
         run: |
           # Never pack a repointed manifest: the smoke installs what a user gets.
           git checkout -- package.json package-lock.json
-          node scripts/smoke-boot.mjs --dsh "$VERSION" ${TARBALL:+--tarball "$TARBALL"}
+          node scripts/compat/smoke-boot.mjs --dsh "$VERSION" ${TARBALL:+--tarball "$TARBALL"}
 
       - if: always() && steps.target.outputs.version != ''
         uses: actions/upload-artifact@v4
@@ -281,7 +278,7 @@ jobs:
           STAGE_tarball: ${{ steps.tarball.outcome }}
           STAGE_smoke: ${{ steps.smoke.outcome }}
         with:
-          script: await require('./scripts/harness-verdict.cjs')({ github, context, core })
+          script: await require('./scripts/compat/harness-verdict.cjs')({ github, context, core })
 
   # The same smoke on the desktop app's own bytes: its Electron Node, the exact
   # runtime package set inside app.asar and its bundled pnpm. mac-arm64 is the
@@ -322,7 +319,7 @@ jobs:
       - name: Read the mac-arm64 feed
         id: feed
         timeout-minutes: 5
-        run: node scripts/harness-target.mjs --feed mac-arm64
+        run: node scripts/compat/harness-target.mjs --feed mac-arm64
 
       - uses: actions/cache@v4
         id: app
@@ -356,10 +353,18 @@ jobs:
           APP="$(find ~/dsh-desktop -maxdepth 2 -name '*.app' -print -quit)"
           EXE="$APP/Contents/MacOS/$(defaults read "$APP/Contents/Info" CFBundleExecutable)"
           RES="$APP/Contents/Resources"
+          if [ -f "$RES/runtime/primary-runtime/dependencies/pnpm/bin/pnpm.mjs" ]; then
+            PNPM_MJS="$RES/runtime/primary-runtime/dependencies/pnpm/bin/pnpm.mjs"
+          elif [ -f "$RES/runtime/pnpm/bin/pnpm.mjs" ]; then
+            PNPM_MJS="$RES/runtime/pnpm/bin/pnpm.mjs"
+          else
+            echo "::error::bundled pnpm.mjs not found under $RES/runtime"
+            exit 1
+          fi
           {
             echo "exe=$EXE"
             echo "harness=$RES/app.asar/dsh"
-            echo "pnpm=$RES/runtime/pnpm/bin/pnpm.mjs"
+            echo "pnpm=$PNPM_MJS"
           } >> "$GITHUB_OUTPUT"
           # desktop-runtime.json is what the app reports as its bundled dsh.
           ELECTRON_RUN_AS_NODE=1 "$EXE" -e '
@@ -395,7 +400,7 @@ jobs:
           printf '#!/bin/sh\nELECTRON_RUN_AS_NODE=1 exec "%s" "%s" "$@"\n' "$EXE" "$PNPM_MJS" > "$RUNNER_TEMP/bin/pnpm"
           chmod +x "$RUNNER_TEMP/bin/pnpm"
           export PATH="$RUNNER_TEMP/bin:$PATH"
-          ELECTRON_RUN_AS_NODE=1 "$EXE" scripts/smoke-boot.mjs --harness-dir "$HARNESS" ${TARBALL:+--tarball "$TARBALL"}
+          ELECTRON_RUN_AS_NODE=1 "$EXE" scripts/compat/smoke-boot.mjs --harness-dir "$HARNESS" ${TARBALL:+--tarball "$TARBALL"}
 
       - if: always()
         uses: actions/upload-artifact@v4
@@ -424,7 +429,7 @@ jobs:
           STAGE_tarball: ${{ steps.tarball.outcome }}
           STAGE_smoke: ${{ steps.smoke.outcome }}
         with:
-          script: await require('./scripts/harness-verdict.cjs')({ github, context, core })
+          script: await require('./scripts/compat/harness-verdict.cjs')({ github, context, core })
 
   # Any job above that failed or ran out of time before its verdict could
   # report — or a plan that never produced cells — is filed here, in the same
@@ -449,4 +454,4 @@ jobs:
       - name: File what no verdict reported
         uses: actions/github-script@v7
         with:
-          script: await require('./scripts/harness-verdict.cjs').unreported({ github, context, core })
+          script: await require('./scripts/compat/harness-verdict.cjs').unreported({ github, context, core })

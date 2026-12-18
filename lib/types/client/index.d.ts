@@ -27,15 +27,15 @@
  */
 import type { Context as ClientContext } from '@deepseek-ai/cordis';
 import { type ViewerKey } from './locales.ts';
-export type { CardState } from './card-model.ts';
-export { cardModel, argumentPathOf, contentImageOf } from './card-model.ts';
-export type { ViewerCardInjected, ViewerCardOwner } from './ViewerCard.tsx';
-export { imageLoaderFor, type OwnerImageLoader, type ViewerSources } from './sources.ts';
-export type { ViewerTailInjected } from './ViewerTail.tsx';
+export type { CardState } from './model/card-model.ts';
+export { cardModel, argumentPathOf, contentImageOf } from './model/card-model.ts';
+export type { ViewerCardInjected, ViewerCardOwner } from './components/ViewerCard.tsx';
+export { imageLoaderFor, type OwnerImageLoader, type ViewerSources } from './runtime/sources.ts';
+export type { ViewerTailInjected } from './components/ViewerTail.tsx';
 export type { ViewerKey } from './locales.ts';
-export { isDesktopShell, mediaSourceFor } from './host.ts';
-export { READ_IMAGE_PRIORITY, TURN_TAIL_SLOT, VIEWER_NS, contribute, turnTailJoinable } from './registration.ts';
-export { VIEWER_INPUT, VIEWER_NESTED, VIEWER_TURN_DATA, VIEWER_TURN_END, displayedValueOf, foldSourceOf, foldsCompletedTurns, hasInterleavedInput, humanInputDefinition, nestedDisplayDefinition, tailDisplays, turnEndDefinition, turnStaysOpen, viewerTurnDefinition, viewerTurnDefinitions, } from './turn-tail.ts';
+export { formatDisplayPath, isDesktopShell, mediaSourceFor, sidebarPreviewSupported } from './runtime/host.ts';
+export { READ_IMAGE_PRIORITY, TURN_TAIL_SLOT, VIEWER_NS, contribute, turnTailJoinable } from './runtime/registration.ts';
+export { VIEWER_INPUT, VIEWER_NESTED, VIEWER_TURN_DATA, VIEWER_TURN_END, displayedValueOf, foldSourceOf, foldsCompletedTurns, hasInterleavedInput, humanInputDefinition, nestedDisplayDefinition, tailDisplays, turnEndDefinition, turnStaysOpen, viewerTurnDefinition, viewerTurnDefinitions, } from './model/turn-tail.ts';
 declare module '@deepseek-ai/dsh-client-ui-slots' {
     interface LocaleNamespaceMap {
         /** The viewer card's copy. */
