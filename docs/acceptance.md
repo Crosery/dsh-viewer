@@ -4,6 +4,25 @@
 
 What was verified end to end, on which harness versions, and how. Every number below came from a running host, not from reasoning about one. The v0.1.1 sections at the end are kept as the record of that release.
 
+## 0.5.0 (2026-12-25): DeepSeek Harness 0.4.0-alpha.1 (`@alpha`, issue #44) & 0.3.0-rc.5 verification
+
+Verified on 2026-12-25 (macOS arm64, Node 26.7.0) after auditing `.d.ts` and runtime diffs between `0.3.0-rc.4` and `0.4.0-alpha.1` (zero breaking changes on Host or Client contracts; `engines.dsh` widened to `">=0.1.0-0 <0.5.0-0"` and harness peers aligned):
+
+- `node scripts/compat/sweep-trains.mjs --versions 0.1.1-rc.2,0.1.7-rc.2,0.2.2-rc.5,0.3.0-rc.4,0.3.0-rc.5,0.4.0-alpha.1`:
+
+| Version | Peers admit | Host tsc | Client tsc | Tests | Kept pins |
+| --- | --- | --- | --- | --- | --- |
+| `0.1.1-rc.2` | yes | ok | ok | 184/184 | — |
+| `0.1.7-rc.2` | yes | ok | ok | 184/184 | — |
+| `0.2.2-rc.5` | yes | ok | ok | 184/184 | — |
+| `0.3.0-rc.4` | yes | ok | ok | 184/184 | — |
+| `0.3.0-rc.5` | yes | ok | ok | 184/184 | — |
+| `0.4.0-alpha.1` | yes | ok | ok | 184/184 | — |
+
+- `node scripts/compat/smoke-boot.mjs --dsh 0.4.0-alpha.1` (strict, no exemption): all 9 stages passed (`harness`, `pnpm 11.7.0`, `install`, `boot`, `host-activation`, `client-graph` 98 entries, `client-load` 8-specifier module table requiring `react`, `react-dom`, `react/jsx-runtime`, `client-exports`, and `client-boot` in headless Chrome 159.0.0.0 with zero plugin errors).
+- `node scripts/compat/smoke-boot.mjs --dsh 0.3.0-rc.5` (strict, no exemption, installed as released `--before 2026-12-23T08:57:31.510Z`): all 9 stages passed (`client-graph` 98 entries, 8-specifier module table, headless Chrome 159.0.0.0 `client-boot` with zero plugin errors).
+- `npm run check:dist` (24 committed files match a fresh build) and `npm run check` (`engines.dsh=">=0.1.0-0 <0.5.0-0"`, 10 harness peers aligned) passed.
+
 ## 0.5.0: DeepSeek Harness 0.3.0 Desktop & Web adaptation + architecture restructure
 
 Verified on 2026-12-18 (macOS arm64, Node 26.7.0, npm 11.19.0) after retiring `.github/workflows/upstream-follow.yml`, switching to `engines.dsh: ">=0.1.0-0 <0.4.0-0"`, restructuring `src/` into `shared/`, `host/{tool,media}/`, and `client/{runtime,model,components}/`, and adapting Host & Client for `0.3.0-rc.4`:

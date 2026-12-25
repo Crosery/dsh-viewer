@@ -61,7 +61,7 @@ dsh plugin --profile web add https://github.com/Crosery/dsh-viewer/releases/late
 
 **桌面版**：打开**插件 → 添加插件**，粘贴上面那条 release 压缩包地址。`dsh` 命令行拒绝操作桌面 profile（`profile "desktop" is managed exclusively by the Electron application`），所以这是唯一的入口。在那里升级已装插件需要重启应用。
 
-**harness 0.3.0+（含新版桌面端与 Web 端）需要 0.5.0 或更新版本。** `0.5.0` 通过 `engines.dsh: ">=0.1.0-0 <0.4.0-0"` 声明兼容范围，适配了 0.3.0 模块化 React 19 前端、`ctx.officeKit` 转换器改名、桌面端 0.3.0 回环媒体流鉴权（`auth: 'anonymous'`）、`preparing` 阶段流式路径展示、Web 与桌面端统一的右侧栏预览以及 0.3.0 语义主题令牌，同时向下兼容至 `0.1.0`。
+**harness 0.3.0+（含新版桌面端与 Web 端）需要 0.5.0 或更新版本。** 当前构建通过 `engines.dsh: ">=0.1.0-0 <0.5.0-0"` 声明兼容范围（已验证至 `0.4.0-alpha.1` 与 `0.3.0-rc.5`），适配了 0.3.0+ 模块化 React 19 前端、`ctx.officeKit` 转换器改名、桌面端回环媒体流鉴权（`auth: 'anonymous'`）、`preparing` 阶段流式路径展示、Web 与桌面端统一的右侧栏预览以及 0.3.0 语义主题令牌，同时向下兼容至 `0.1.0`。
 
 Office 渲染需要一个转换器。从 harness 0.1.6-alpha.2 起（包括桌面版），harness 自带的内置转换器（0.3.0+ 为 `ctx.officeKit`，0.1.6–0.2.x 为 `ctx.officeToPdf`）就能处理 `doc` `docx` `xls` `xlsx` `ppt` `pptx`，什么都不用装。`rtf` 和三种 OpenDocument 格式，以及更早版本上的所有文档格式，仍需要 LibreOffice（`PATH` 上的 `soffice`，或 macOS 的应用包）：
 
@@ -226,7 +226,7 @@ npm run typecheck     # 两个 program 分开检查
 npm run build         # 两份 .d.ts + 两个 bundle（产物提交进仓库，改动后要一并提交）
 npm run check         # 仓库不变式（README 计数、locale 键、三层边界、兼容范围、客户端纯度）
 npm run check:dist    # 提交的 lib/ 与重新构建逐字节一致
-npm test              # 183 个用例（shared / host / client / compat）
+npm test              # 184 个用例（shared / host / client / compat）
 ```
 
 v0.1.1 时在真实环境跑通（`dsh 0.1.1-rc.2`，Node 26.7.0，claude-sonnet-5 路由，headless Chrome 驱动；0.2.0 在 0.1.7-rc.2 的 Web 与桌面版上的实测见 [docs/acceptance.zh.md](docs/acceptance.zh.md)）：
@@ -258,10 +258,10 @@ v0.1.1 时在真实环境跑通（`dsh 0.1.1-rc.2`，Node 26.7.0，claude-sonnet
 
 | 在哪 | 版本 | 证据 |
 | --- | --- | --- |
-| Web（`dsh --profile web`） | `0.1.0-rc.2` 至 `0.3.x`（`engines.dsh: ">=0.1.0-0 <0.4.0-0"`），包含 `0.3.0-rc.4`（`latest` / `next`）、`0.2.2-rc.5`、`0.1.7-rc.2` 及 `0.1.1-rc.2` 最低线 | 两份类型检查 + 182/182 测试在 `0.1.1-rc.2`、`0.1.7-rc.2`、`0.2.2-rc.5` 与 `0.3.0-rc.4` 上均通过；`0.3.0-rc.4` 已通过严格九阶段启动冒烟（含无头 Chrome 实际挂载） |
-| 桌面版 | `stable` 更新源（`0.3.0-rc.4`，2026-12-17 发布） | 已适配 0.3.0 桌面端回环鉴权（`auth: 'anonymous'` + CORP）、`dshDesktop`/`dshDesktopBoot` 能力探测、`data-html-preview`、`ctx.officeKit` 与 0.3.0 主题令牌；由 macOS `desktop-bytes` 发版门禁实测 |
+| Web（`dsh --profile web`） | `0.1.0-rc.2` 至 `0.4.x`（`engines.dsh: ">=0.1.0-0 <0.5.0-0"`），包含 `0.4.0-alpha.1`（`alpha`）、`0.3.0-rc.5`（`next` / `stable` 桌面端）、`0.3.0-rc.4`（`latest`）、`0.2.2-rc.5`、`0.1.7-rc.2` 及 `0.1.1-rc.2` 最低线 | 两份类型检查 + 184/184 测试在 `0.1.1-rc.2`、`0.1.7-rc.2`、`0.2.2-rc.5`、`0.3.0-rc.4`、`0.3.0-rc.5` 与 `0.4.0-alpha.1` 上均通过；`0.3.0-rc.4`、`0.3.0-rc.5` 与 `0.4.0-alpha.1` 均通过严格九阶段启动冒烟（含无头 Chrome 实际挂载） |
+| 桌面版 | `stable` 更新源（`0.3.0-rc.5`，2026-12-23 发布） | 已适配 0.3.0+ 桌面端回环鉴权（`auth: 'anonymous'` + CORP）、`dshDesktop`/`dshDesktopBoot` 能力探测、`data-html-preview`、`ctx.officeKit` 与 0.3.0 主题令牌；由 macOS `desktop-bytes` 发版门禁实测 |
 
-对 `0.3.x` 的兼容直接通过 `engines.dsh: ">=0.1.0-0 <0.4.0-0"` 声明，不再随着上游每个 alpha/rc 由机器人刷空版本号提交。CI 在每次 PR 上验证 `pinned`（`0.3.0-rc.4`）、`floor`（`0.1.1-rc.2`）和 `desktop`，每天对 `desktop`、`latest`、`next`、`alpha` 以及 macOS `desktop-bytes` 跑兼容性检查，只在真正出现不兼容时打开 `upstream-drift` issue。详见 [docs/harness-compatibility.zh.md](docs/harness-compatibility.zh.md)。
+对 `0.3.x` 与 `0.4.x` 的兼容直接通过 `engines.dsh: ">=0.1.0-0 <0.5.0-0"` 声明，不再随着上游每个 alpha/rc 由机器人刷空版本号提交。CI 在每次 PR 上验证 `pinned`（`0.3.0-rc.4`）、`floor`（`0.1.1-rc.2`）和 `desktop`，每天对 `desktop`、`latest`、`next`、`alpha` 以及 macOS `desktop-bytes` 跑兼容性检查，只在真正出现不兼容时打开 `upstream-drift` issue。详见 [docs/harness-compatibility.zh.md](docs/harness-compatibility.zh.md)。
 
 ## 已知限制
 

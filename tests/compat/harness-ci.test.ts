@@ -48,20 +48,22 @@ const PUBLISHED = [
   '0.3.0-alpha.1', '0.3.0-rc.1', '0.3.0-rc.4',
 ]
 describe('peer admission', () => {
-  it('admits every supported 0.1.x–0.3.x train under engines.dsh and harness peers', () => {
-    for (const version of PUBLISHED) {
+  it('admits every supported 0.1.x–0.4.x train under engines.dsh and harness peers', () => {
+    for (const version of [...PUBLISHED, '0.3.0-rc.5', '0.4.0-alpha.1']) {
       assert.deepEqual(refusals(version, peers, { enginesDsh }), [], version)
     }
-    // The pinned 0.3.0-rc.4 train must also pass strict npm/pnpm peer resolution without --legacy-peer-deps.
+    // The pinned 0.3.0-rc.4 train and verified 0.4.0-alpha.1 alpha line must also pass strict npm/pnpm peer resolution without --legacy-peer-deps.
     assert.deepEqual(refusals('0.3.0-rc.4', peers, { enginesDsh, strictInstaller: true }), [])
-    // Future 0.3.x patches/prereleases stay admitted without daily bot version bumps.
-    for (const version of ['0.3.0', '0.3.1-alpha.1', '0.3.5']) {
+    assert.deepEqual(refusals('0.3.0-rc.5', peers, { enginesDsh, strictInstaller: true }), [])
+    assert.deepEqual(refusals('0.4.0-alpha.1', peers, { enginesDsh, strictInstaller: true }), [])
+    // Future 0.3.x and 0.4.x patches/prereleases stay admitted without daily bot version bumps.
+    for (const version of ['0.3.0', '0.3.1-alpha.1', '0.3.5', '0.4.0', '0.4.1-alpha.1']) {
       assert.deepEqual(refusals(version, peers, { enginesDsh }), [], version)
     }
   })
 
-  it('refuses pre-0.1 trains and the next unverified minor (0.4.x+)', () => {
-    for (const version of ['0.0.0', '0.0.1-rc.5', '0.4.0-alpha.1', '0.4.0', '1.0.0']) {
+  it('refuses pre-0.1 trains and the next unverified minor (0.5.x+)', () => {
+    for (const version of ['0.0.0', '0.0.1-rc.5', '0.5.0-alpha.1', '0.5.0', '1.0.0']) {
       const refused = refusals(version, peers, { enginesDsh, strictInstaller: true })
       assert.equal(refused.length, peers.length + 1, version)
       assert.equal(refused[0]!.name, 'engines.dsh')
@@ -700,9 +702,25 @@ describe('registry failures are failures, not incomplete trains', () => {
         const admits = await node(['scripts/compat/harness-target.mjs', version, '--admits'], url)
         assert.equal(admits.code, 0, `${version} must be admitted after --repoint:\n${admits.stdout}${admits.stderr}`)
       }
-      // Explicit --strict-installer still enforces default npm/pnpm semver on non-0.3.0 prereleases.
+      // Explicit --strict-installer still enforces default npm/pnpm semver on non-0.3.0/0.4.0 prereleases.
       const strictOld = await node(['scripts/compat/harness-target.mjs', '0.2.2-rc.5', '--admits', '--strict-installer'], url)
       assert.equal(strictOld.code, 1, 'explicit --strict-installer must reject non-pinned prerelease tuple')
+    } finally {
+      cpSync(join(repo, 'package.json'), join(copy, 'package.json'))
+    }
+  })
+
+  it('admits 0.4.0-alpha.1 after --repoint and rejects unverified 0.5.0-alpha.1 (issue #44)', async () => {
+    const url = await registry(train(['0.4.0-alpha.1', '0.5.0-alpha.1']))
+    try {
+      const repoint = await node(['scripts/compat/harness-target.mjs', '0.4.0-alpha.1', '--repoint'], url)
+      assert.equal(repoint.code, 0, `${repoint.stdout}${repoint.stderr}`)
+      const admits = await node(['scripts/compat/harness-target.mjs', '0.4.0-alpha.1', '--admits'], url)
+      assert.equal(admits.code, 0, `0.4.0-alpha.1 must be admitted:\n${admits.stdout}${admits.stderr}`)
+      const strictAlpha = await node(['scripts/compat/harness-target.mjs', '0.4.0-alpha.1', '--admits', '--strict-installer'], url)
+      assert.equal(strictAlpha.code, 0, `0.4.0-alpha.1 must pass strict installer peer check:\n${strictAlpha.stdout}${strictAlpha.stderr}`)
+      const refusedNext = await node(['scripts/compat/harness-target.mjs', '0.5.0-alpha.1', '--admits'], url)
+      assert.equal(refusedNext.code, 1, 'unverified 0.5.0-alpha.1 must remain refused')
     } finally {
       cpSync(join(repo, 'package.json'), join(copy, 'package.json'))
     }
