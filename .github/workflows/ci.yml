@@ -62,7 +62,7 @@ jobs:
       # answers. Anything else throws at plugin activation, in the browser,
       # which only the harness job's smoke would otherwise see, one train at a
       # time. The allowlist is exactly what this bundle needs, answered by every
-      # supported shell from 0.1.x through 0.3.x: react, its JSX runtime and
+      # supported shell from 0.1.x through 0.4.x: react, its JSX runtime and
       # react-dom, of which only createPortal may be read (AGENTS.md). Anything
       # more is a decision to make there first. The harness job's boot smoke
       # checks each train's real module graph and runs the bundle in headless Chrome.

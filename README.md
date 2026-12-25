@@ -67,7 +67,7 @@ dsh plugin --profile web add https://github.com/Crosery/dsh-viewer/releases/late
 
 **On the desktop app**, open **Plugins → Add plugin** and paste the release tarball URL above. The `dsh` CLI refuses the desktop profile (`profile "desktop" is managed exclusively by the Electron application`), so this is the only way in. Upgrading an installed plugin there needs an app restart.
 
-**Harness 0.3.0+ (Web & Desktop) needs 0.5.0 or later.** `0.5.0` declares `engines.dsh: ">=0.1.0-0 <0.4.0-0"`, adapts to 0.3.0's modular React 19 shell, `ctx.officeKit` converter rename, Desktop session-authenticated loopback media streaming (`auth: 'anonymous'`), streaming `preparing` tool-call arguments, unified Web + Desktop sidebar preview, and `0.3.0` theme tokens — while keeping backward compatibility back to `0.1.0`.
+**Harness 0.3.0+ (Web & Desktop) needs 0.5.0 or later.** This build declares `engines.dsh: ">=0.1.0-0 <0.5.0-0"` (verified through `0.4.0-alpha.1` and `0.3.0-rc.5`), adapts to 0.3.0+'s modular React 19 shell, `ctx.officeKit` converter rename, Desktop session-authenticated loopback media streaming (`auth: 'anonymous'`), streaming `preparing` tool-call arguments, unified Web + Desktop sidebar preview, and `0.3.0` theme tokens — while keeping backward compatibility back to `0.1.0`.
 
 Office rendering needs a converter. From harness 0.1.6-alpha.2 on — the desktop app included — the harness's own bundled converter (`ctx.officeKit` on 0.3.0+, `ctx.officeToPdf` on 0.1.6–0.2.x) handles `doc` `docx` `xls` `xlsx` `ppt` `pptx` with nothing else installed. `rtf` and the OpenDocument trio, and every format on older trains, need LibreOffice on `PATH` (or the macOS app bundle):
 
@@ -171,7 +171,7 @@ npm run typecheck   # host and client are separate programs — see below
 npm run build       # two .d.ts trees + two bundles; the result is committed
 npm run check       # repo invariants: README counts, locale keys, layer boundaries, compatibility, client purity
 npm run check:dist  # the committed lib/ is byte-identical to a fresh build
-npm test            # 183 cases across shared, host, client, and compat suites
+npm test            # 184 cases across shared, host, client, and compat suites
 ```
 
 Two tsconfigs are required, not fastidiousness: both halves augment the same `@deepseek-ai/cordis` `Context`, and `sessions` is `SessionStore` on the host but `ISessions` in the browser. One program seeing both augmentations silently resolves the wrong one, because `skipLibCheck` hides the conflict.
@@ -182,10 +182,10 @@ Two tsconfigs are required, not fastidiousness: both halves augment the same `@d
 
 | Where | Versions | Evidence |
 | --- | --- | --- |
-| Web (`dsh --profile web`) | `0.1.0-rc.2` through `0.3.x` (`engines.dsh: ">=0.1.0-0 <0.4.0-0"`), including `0.3.0-rc.4` (`latest` / `next`), `0.2.2-rc.5`, `0.1.7-rc.2`, and the `0.1.1-rc.2` floor | Both typechecks + 182/182 tests verified across `0.1.1-rc.2`, `0.1.7-rc.2`, `0.2.2-rc.5`, and `0.3.0-rc.4`; strict 9-stage boot smoke (including headless Chrome `client-boot`) passed on `0.3.0-rc.4`. |
-| Desktop app | `stable` update feed (`0.3.0-rc.4`, released 2026-12-17) | Adapted for `0.3.0` Desktop loopback auth (`auth: 'anonymous'` + CORP), `dshDesktop` / `dshDesktopBoot` capability detection, `data-html-preview`, `ctx.officeKit`, and `0.3.0` theme tokens; verified on macOS `desktop-bytes` release gate. |
+| Web (`dsh --profile web`) | `0.1.0-rc.2` through `0.4.x` (`engines.dsh: ">=0.1.0-0 <0.5.0-0"`), including `0.4.0-alpha.1` (`alpha`), `0.3.0-rc.5` (`next` / `stable` desktop), `0.3.0-rc.4` (`latest`), `0.2.2-rc.5`, `0.1.7-rc.2`, and the `0.1.1-rc.2` floor | Both typechecks + 184/184 tests verified across `0.1.1-rc.2`, `0.1.7-rc.2`, `0.2.2-rc.5`, `0.3.0-rc.4`, `0.3.0-rc.5`, and `0.4.0-alpha.1`; strict 9-stage boot smoke (including headless Chrome `client-boot`) passed on `0.3.0-rc.4`, `0.3.0-rc.5`, and `0.4.0-alpha.1`. |
+| Desktop app | `stable` update feed (`0.3.0-rc.5`, released 2026-12-23) | Adapted for `0.3.0+` Desktop loopback auth (`auth: 'anonymous'` + CORP), `dshDesktop` / `dshDesktopBoot` capability detection, `data-html-preview`, `ctx.officeKit`, and `0.3.0` theme tokens; verified on macOS `desktop-bytes` release gate. |
 
-Compatibility with `0.3.x` updates is declared cleanly through `engines.dsh: ">=0.1.0-0 <0.4.0-0"` instead of churning version bumps for every upstream alpha/rc. CI checks `pinned` (`0.3.0-rc.4`), `floor` (`0.1.1-rc.2`), and `desktop` on pull requests, runs daily compatibility checks against `desktop`, `latest`, `next`, `alpha`, and macOS `desktop-bytes`, and opens an `upstream-drift` issue only when something actually breaks. Details: [docs/harness-compatibility.md](docs/harness-compatibility.md).
+Compatibility with `0.3.x` and `0.4.x` updates is declared cleanly through `engines.dsh: ">=0.1.0-0 <0.5.0-0"` instead of churning version bumps for every upstream alpha/rc. CI checks `pinned` (`0.3.0-rc.4`), `floor` (`0.1.1-rc.2`), and `desktop` on pull requests, runs daily compatibility checks against `desktop`, `latest`, `next`, `alpha`, and macOS `desktop-bytes`, and opens an `upstream-drift` issue only when something actually breaks. Details: [docs/harness-compatibility.md](docs/harness-compatibility.md).
 
 ## Known limitations
 

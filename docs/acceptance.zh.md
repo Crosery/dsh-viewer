@@ -4,6 +4,25 @@
 
 在哪些 harness 版本上做过端到端验证、怎么验证的。下面每个数字都来自真实运行的 host，不是对着代码推出来的。末尾的 v0.1.1 各节保留为那次发版的记录。
 
+## 0.5.0（2026-12-25）：DeepSeek Harness 0.4.0-alpha.1（`@alpha`，issue #44）与 0.3.0-rc.5 验证
+
+于 2026-12-25（macOS arm64、Node 26.7.0）在逐包审计 `0.3.0-rc.4` → `0.4.0-alpha.1` 的 `.d.ts` 与运行时差异（Host/客户端契约零破坏性变更）并将 `engines.dsh` 放宽至 `">=0.1.0-0 <0.5.0-0"`、对齐 10 项 harness peer 后实测：
+
+- `node scripts/compat/sweep-trains.mjs --versions 0.1.1-rc.2,0.1.7-rc.2,0.2.2-rc.5,0.3.0-rc.4,0.3.0-rc.5,0.4.0-alpha.1`：
+
+| 版本 | 兼容接纳 | Host tsc | Client tsc | 测试 | 保留旧钉 |
+| --- | --- | --- | --- | --- | --- |
+| `0.1.1-rc.2` | 是 | ok | ok | 184/184 | — |
+| `0.1.7-rc.2` | 是 | ok | ok | 184/184 | — |
+| `0.2.2-rc.5` | 是 | ok | ok | 184/184 | — |
+| `0.3.0-rc.4` | 是 | ok | ok | 184/184 | — |
+| `0.3.0-rc.5` | 是 | ok | ok | 184/184 | — |
+| `0.4.0-alpha.1` | 是 | ok | ok | 184/184 | — |
+
+- `node scripts/compat/smoke-boot.mjs --dsh 0.4.0-alpha.1`（严格模式，无豁免）：全部 9 个阶段通过（`harness`、`pnpm 11.7.0`、`install`、`boot`、`host-activation`、`client-graph` 98 个条目、`client-load` 8 项模块表仅 require `react` / `react-dom` / `react/jsx-runtime`、`client-exports`、以及无头 Chrome 159.0.0.0 `client-boot` 零插件错误）。
+- `node scripts/compat/smoke-boot.mjs --dsh 0.3.0-rc.5`（严格模式，无豁免，按发布态 `--before 2026-12-23T08:57:31.510Z` 安装）：全部 9 个阶段通过（`client-graph` 98 个条目、8 项模块表、无头 Chrome 159.0.0.0 `client-boot` 零插件错误）。
+- `npm run check:dist`（24 个提交构建产物与全新构建逐字节一致）与 `npm run check`（`engines.dsh=">=0.1.0-0 <0.5.0-0"`，10 项 harness peer 对齐）全部通过。
+
 ## 0.5.0：适配 DeepSeek Harness 0.3.0 桌面端与 Web 端 + 架构与目录重构
 
 于 2026-12-18（macOS arm64、Node 26.7.0、npm 11.19.0）在移除 `.github/workflows/upstream-follow.yml` 机器人追随流、改用 `engines.dsh: ">=0.1.0-0 <0.4.0-0"`、完成 `src/`（`shared/`、`host/{tool,media}/`、`client/{runtime,model,components}/`）三层目录重构并完成 `0.3.0-rc.4` Host 与客户端适配后实测：

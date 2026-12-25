@@ -4,19 +4,20 @@
 
 ## 本插件支持到哪
 
-**Web 端**：`0.1.0-rc.2` 至 `0.3.x`（`engines.dsh: ">=0.1.0-0 <0.4.0-0"`），涵盖 `0.3.0-rc.4`（`latest` / `next`）、`0.2.2-rc.5`、`0.1.7-rc.2` 与 `0.1.1-rc.2` 最低线。**桌面版**：当前 `stable` 更新源分发 `0.3.0-rc.4`（2026-12-17 发布），已完成 `0.3.0-rc.4` 严格九阶段启动冒烟（含无头 Chrome）及 `0.1.x`–`0.3.x` 代表版本线验证。
+**Web 端**：`0.1.0-rc.2` 至 `0.4.x`（`engines.dsh: ">=0.1.0-0 <0.5.0-0"`），涵盖 `0.4.0-alpha.1`（`alpha`）、`0.3.0-rc.5`（`next` / `stable` 桌面端）、`0.3.0-rc.4`（`latest`）、`0.2.2-rc.5`、`0.1.7-rc.2` 与 `0.1.1-rc.2` 最低线。**桌面版**：当前 `stable` 更新源分发 `0.3.0-rc.5`（2026-12-23 发布），已完成 `0.3.0-rc.4`、`0.3.0-rc.5` 与 `0.4.0-alpha.1` 严格九阶段启动冒烟（含无头 Chrome）及 `0.1.x`–`0.4.x` 代表版本线验证。
 
 | 版本线 | 覆盖版本 | 类型 + 测试 | 启动冒烟 | 浏览器 / 桌面端 |
 | --- | --- | --- | --- | --- |
 | 0.1.x | `0.1.0-rc.2` – `0.1.7-rc.2`（最低线 `0.1.1-rc.2`） | 是（`0.1.1-rc.2`、`0.1.7-rc.2`） | `0.1.1-rc.2`、`0.1.7-rc.2` | `0.1.1-rc.2`、`0.1.5-rc.2`、`0.1.7-rc.2` |
 | 0.2.x | `0.2.0-rc.1` – `0.2.3-alpha.x` | 是（`0.2.2-rc.5`） | `0.2.2-rc.5` | `0.2.1-alpha.1` |
-| 0.3.x | `0.3.0-rc.4`（`stable` 桌面端 + npm `latest` / `next`）及 `0.3.x` | 是（`0.3.0-rc.4`） | `0.3.0-rc.4`（严格九阶段，无头 Chrome） | `0.3.0-rc.4`（`desktop-bytes` 发版门禁） |
+| 0.3.x | `0.3.0-rc.4`（`latest`）、`0.3.0-rc.5`（`stable` 桌面端 + `next`）及 `0.3.x` | 是（`0.3.0-rc.4`、`0.3.0-rc.5`） | `0.3.0-rc.4`、`0.3.0-rc.5`（严格九阶段，无头 Chrome） | `0.3.0-rc.4`（`desktop-bytes` 发版门禁） |
+| 0.4.x | `0.4.0-alpha.1`（`alpha`）及 `0.4.x` | 是（`0.4.0-alpha.1`） | `0.4.0-alpha.1`（严格九阶段，无头 Chrome） | 已通过 Web 启动冒烟实测 |
 
 「类型 + 测试」指把每个 `@deepseek-ai/dsh-*` devDependency 精确改指到该版本后，两份类型检查（`tsconfig.json` 与 `tsconfig.client.json`）和整套测试全部通过（`node scripts/compat/sweep-trains.mjs --versions <v>`）。「启动冒烟」运行 `node scripts/compat/smoke-boot.mjs --dsh <v>`（严格模式，不带 `--accept-risk`），包含无头 Chrome 实际挂载（`client-boot`）。历史逐版本记录见 [acceptance.zh.md](acceptance.zh.md)。
 
 ### 0.3.0 桌面端与 Web 端核心适配点
 
-- **简洁的 `engines.dsh` 范围（`>=0.1.0-0 <0.4.0-0`）**：`dsh >= 0.2.2` / `0.3.0` 直接按 `{ includePrerelease: true }` 校验 `engines.dsh`。统一范围覆盖整个 `0.1.x`–`0.3.x`，不再枚举几十个历史 alpha/rc 版本，也彻底取消无意义的每日机器人版本提交。`peerDependencies` 保持 `>=0.1.0-0 <0.4.0-0 || >=0.3.0-0 <0.4.0-0`，确保 npm/pnpm 在钉住的 `0.3.0-rc.4` 上严格通过，可选 Host 服务标入 `peerDependenciesMeta`。
+- **简洁的 `engines.dsh` 范围（`>=0.1.0-0 <0.5.0-0`）**：`dsh >= 0.2.2` / `0.3.0` / `0.4.0` 直接按 `{ includePrerelease: true }` 校验 `engines.dsh`。统一范围覆盖整个 `0.1.x`–`0.4.x`，不再枚举几十个历史 alpha/rc 版本，也彻底取消无意义的每日机器人版本提交。`peerDependencies` 保持 `>=0.1.0-0 <0.5.0-0 || >=0.3.0-0 <0.5.0-0 || >=0.4.0-0 <0.5.0-0`，确保 npm/pnpm 在钉住的 `0.3.0-rc.4` 与 `0.4.0-alpha.1` 上严格通过，可选 Host 服务标入 `peerDependenciesMeta`。
 - **桌面端 0.3.0 媒体流鉴权（`auth: 'anonymous'`）**：`0.3.0` 中 `WebRoute.auth` 默认改为 `'required'`，而桌面端会话 Cookie 仅保留在 Electron 主进程中，不进入渲染进程。因 `<video>`/`<audio>` 必须走 `__DSH_TRANSPORT__.streamBaseUrl`，签名路由 `/crosery/dsh-viewer/asset` 显式声明 `auth: 'anonymous'` 与 `Cross-Origin-Resource-Policy: cross-origin`，由自身 HMAC 签名完成鉴权。
 - **`ctx.officeKit` 改名适配**：`0.3.0` 将 `@deepseek-ai/dsh-office-to-pdf`（`ctx.officeToPdf`）改名为 `@deepseek-ai/dsh-office-kit`（`ctx.officeKit`）。Host 转换器优先探测 `officeKit`，向下兼容 `officeToPdf`，最后回退 LibreOffice。
 - **模块化客户端外壳与 React 19**：`0.3.0` Web 外壳仅内置 `@deepseek-ai/cordis`、`zod`、`@deepseek-ai/dsh-client-store`，React 19 由 `immediately: true` 模块 `@deepseek-ai/dsh-client-ui-react` 提供。`lib/client.js` 只依赖 `react`、`react/jsx-runtime` 和 `react-dom`（仅 `createPortal`），在 React 18（`0.1.x`–`0.2.x`）与 React 19（`0.3.x`）上均可无痛激活。
@@ -26,14 +27,14 @@
 
 ```jsonc
 {
-  "engines": { "dsh": ">=0.1.0-0 <0.4.0-0" },
+  "engines": { "dsh": ">=0.1.0-0 <0.5.0-0" },
   "peerDependencies": {
-    "@deepseek-ai/dsh-*": ">=0.1.0-0 <0.4.0-0 || >=0.3.0-0 <0.4.0-0"
+    "@deepseek-ai/dsh-*": ">=0.1.0-0 <0.5.0-0 || >=0.3.0-0 <0.5.0-0 || >=0.4.0-0 <0.5.0-0"
   }
 }
 ```
 
-`npm run check`（`scripts/verify/check-invariants.mjs`）会自动校验：`engines.dsh` 与全部 harness peer 在 `includePrerelease: true` 下覆盖 `0.1.x`–`0.3.x`，钉住版本同时通过 npm/pnpm 严格规则，并拒绝 `0.0.x` 与未验证的 `0.4.x+`。
+`npm run check`（`scripts/verify/check-invariants.mjs`）会自动校验：`engines.dsh` 与全部 harness peer 在 `includePrerelease: true` 下覆盖 `0.1.x`–`0.4.x`，钉住版本同时通过 npm/pnpm 严格规则，并拒绝 `0.0.x` 与未验证的 `0.5.x+`。
 
 ### 自身 peer 图解析不了的版本
 
@@ -99,7 +100,7 @@ node-semver 只在范围里**存在某个比较器与该预发布版本的 `majo
 - **某个包从未在该版本发布，不是跳过它的理由。** 那个包保留本仓库钉住的版本，只用于类型（`kept=`）：`0.1.0-rc.8` 之前每个版本上的 `dsh-client-ui-renderer`。在发布了 `dsh-client-runtime` 的版本上（到 `0.1.1-rc.2` 为止），该格把它钉到该版本。
 - **只有 npm 明确回答「没有」才算不完整。** registry 没有应答（连接被拒、超时、5xx）时该格失败；npm 一个 `@deepseek-ai/dsh` 版本都列不出来时也一样。`pinned` 和 `floor` 永远不会是不完整。
 - **只有 harness 会变。** 除了钉住的那个版本，其余格都不用 lockfile 安装，因为那个版本的依赖图必须重新解析。`@deepseek-ai/` 之外的每个 devDependency 都保持在 `package-lock.json` 解析出的精确版本上。
-- **不再由机器人自动刷版本提交。** `0.3.x` 新版本由 `engines.dsh: ">=0.1.0-0 <0.4.0-0"` 自动接纳并经每日任务实测；只有在真正出现上游不兼容或迈向 `0.4.x` 时，才由 `upstream-drift` issue 触发人工评估、适配与发版。
+- **不再由机器人自动刷版本提交。** `0.3.x` 与 `0.4.x` 新版本由 `engines.dsh: ">=0.1.0-0 <0.5.0-0"` 自动接纳并经每日任务实测；只有在真正出现上游不兼容或迈向 `0.5.x` 时，才由 `upstream-drift` issue 触发人工评估、适配与发版。
 - **冒烟按发布时的样子安装 harness。** `smoke-boot.mjs --dsh <v>` 会带上 `npm install --before <该版本自己的 @deepseek-ai/dsh 发布一秒之后>`。不是下一个版本发布的时刻：`@deepseek-ai/dsh` 用脱字符范围列出它的包，这种范围会接受同一元组的下一个预发布，而一个版本的各个包又会比它自己的 `@deepseek-ai/dsh` 早几分钟发布。以下一个版本为界时，`0.1.6-alpha.1` 拿到的是 `0.1.6-alpha.2` 的 `dsh-app-boot`，CLI 根本启动不了（`does not provide an export named 'watchUserPatches'`）；`0.1.0-rc.7` 跑的是 `0.1.0-rc.8` 的前端。只有当 npm 以「那时还没发布」为由拒绝该版本自己的某个包时，时刻才往后挪：`0.1.5-rc.3` 的 `dsh-client-ui-sidebar-documentpreview` 比它的 `@deepseek-ai/dsh` 晚了将近七小时，`0.0.1-rc.5` 的 `dsh-shell` 晚了 96 秒，而且是这个包的第一个版本（npm 报的是 `No versions available`，不是 `No matching version`）。装好的依赖树里不能有任何 harness 包处在更晚版本的版本号上，否则 `harness` 阶段直接失败，而不是替一张并非该版本的依赖图作保。cordis 一族的依赖在每个版本下面都是浮动的，它们 2026-09-22 的发布让全新执行的 `npm i @deepseek-ai/dsh@0.1.1-rc.2` 坏掉了：不装任何插件也启动不了（`user patch-layer watching requires the Cordis HMR service`）。想看今天全新安装得到什么，加 `--graph today`。如果 npm 的 peer 图报 `ERESOLVE`，或 120 秒内没有算完（`--install-timeout-ms`；`0.1.1-rc.2` 会让 npm 11 在上面烧几分钟 CPU，CI 的一个 floor 格用了 653 秒），冒烟改用 legacy peer 模式安装，再把没满足的 peer 按各自声明的范围补装上，得到的是同一个 harness。启动失败时，冒烟会用同一个 harness 不装插件再启动一次，并报告是哪一种情况。
 - **冒烟会在真实浏览器里跑浏览器半边（`client-boot`）。** `client-load` 和 `client-exports` 是在 `vm` 里对着惰性模块执行 bundle，根本不会运行 `apply`：插件可以两关都过，一到 shell 真正运行它就坏。所以由无头 Google Chrome（GitHub 的 `ubuntu-latest` 和 `macos-latest` 镜像自带的那个，或由 `CHROME_PATH` / `--browser` 指定）用冒烟临时目录里的全新 profile 打开带令牌的 URL。每一代 shell，包括早期那一代，都会在启动图里每个条目都激活之前显示「Loading plugins…」，全部激活后才挂载应用；有条目没激活时显示「Failed to load plugins」和条目 id。这个阶段给应用 2 分钟挂载，要求页面确实加载了本插件的 bundle，之后再观察 5 秒。遇到以下情况就判失败：失败页；应用始终不挂载（从 `0.1.0-rc.8` 起，缺渲染器的组合会一声不吭地一直等）；任何未捕获错误、控制台错误、失败请求或 HTTP 错误，只要其文本、调用栈或 URL 点名了本插件或它的 bundle。本插件自己发出的「该版本拒绝了某个插槽注册」警告也判失败，否则插件虽然激活，却少了那张卡片。点名别人的一律只作为提示打印。
 - **浏览器阶段不渲染卡片。** `display_file` 卡片需要一次真实的工具调用——模型、工作区和会话——而它们要经由提供方配置、工作区存储和界面流程来准备，这三样在三代前端之间各不相同。卡片改由人工在线检查，见上表。
@@ -132,7 +133,7 @@ node scripts/compat/sweep-trains.mjs --versions 0.1.1-rc.2,0.2.2-rc.5,0.3.0-rc.4
 
 1. **看是哪个阶段失败。** 步骤摘要里写着，冒烟还会写出是哪个子阶段。
 2. **`types` 或 `tests`**：改名或删除的导出会在输出里点名。用结构类型和特性探测适配。永远不要值导入某个受支持版本上缺失的符号：缺少的具名导出是 ESM 链接失败，会拖垮整个入口。
-3. **新次版本线（如 `0.4.x`）上的 `admission`**：先跑 `node scripts/compat/sweep-trains.mjs --versions <v>`，再跑 `node scripts/compat/smoke-boot.mjs --dsh <v> --accept-risk`。两者都通过后，同步更新 `engines.dsh`、`peerDependencies`、`devDependencies`、`scripts/verify/check-invariants.mjs` 与本页，然后发版。
+3. **新次版本线（如 `0.5.x`）上的 `admission`**：先跑 `node scripts/compat/sweep-trains.mjs --versions <v>`，再跑 `node scripts/compat/smoke-boot.mjs --dsh <v> --accept-risk`。两者都通过后，同步更新 `engines.dsh`、`peerDependencies`、`devDependencies`、`scripts/verify/check-invariants.mjs` 与本页，然后发版。
 4. **`smoke`**：摘要会说明不装插件时 harness 能否启动。不能的话是上游的问题，漂移在它浮动的依赖里。
 5. **以一次发版交付。** peer 范围是包契约的一部分。
 

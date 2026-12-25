@@ -79,8 +79,8 @@ for (const kind of kinds) {
 //    dsh >= 0.2.2 / 0.3.0 evaluates `engines.dsh` alone with `{ includePrerelease: true }`.
 //    Earlier 0.1.7–0.2.1 checks `@deepseek-ai/dsh*` peerDependencies with `{ includePrerelease: true }`.
 //    `npm`/`pnpm` checks peerDependencies with default semver against the pinned train.
-const SUPPORTED_TRAINS = ['0.1.1-rc.2', '0.1.7-rc.2', '0.2.2-rc.5', '0.2.3-alpha.4', '0.3.0-alpha.1', '0.3.0-rc.4', '0.3.0']
-const UNVERIFIED_TRAINS = ['0.0.0', '0.4.0-alpha.1', '0.4.0', '1.0.0']
+const SUPPORTED_TRAINS = ['0.1.1-rc.2', '0.1.7-rc.2', '0.2.2-rc.5', '0.2.3-alpha.4', '0.3.0-alpha.1', '0.3.0-rc.4', '0.3.0-rc.5', '0.3.0', '0.4.0-alpha.1', '0.4.0']
+const UNVERIFIED_TRAINS = ['0.0.0', '0.5.0-alpha.1', '0.5.0', '1.0.0']
 
 const engineRange = pkg.engines?.dsh
 if (typeof engineRange !== 'string' || !semver.validRange(engineRange)) {

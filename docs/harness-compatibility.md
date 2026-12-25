@@ -4,19 +4,20 @@
 
 ## What this plugin supports
 
-**Web:** `0.1.0-rc.2` through `0.3.x` (`engines.dsh: ">=0.1.0-0 <0.4.0-0"`), including `0.3.0-rc.4` (`latest` / `next`), `0.2.2-rc.5`, `0.1.7-rc.2`, and the `0.1.1-rc.2` floor. **Desktop app:** the current `stable` feed distributes `0.3.0-rc.4` (released 2026-12-17). Both the `0.3.0-rc.4` Web runtime (strict nine-stage boot smoke with headless Chrome) and representative `0.1.x`–`0.3.x` trains are verified.
+**Web:** `0.1.0-rc.2` through `0.4.x` (`engines.dsh: ">=0.1.0-0 <0.5.0-0"`), including `0.4.0-alpha.1` (`alpha`), `0.3.0-rc.5` (`next` / `stable` desktop), `0.3.0-rc.4` (`latest`), `0.2.2-rc.5`, `0.1.7-rc.2`, and the `0.1.1-rc.2` floor. **Desktop app:** the current `stable` feed distributes `0.3.0-rc.5` (released 2026-12-23). Strict nine-stage boot smokes (with headless Chrome) and representative `0.1.x`–`0.4.x` sweeps are verified.
 
 | Train | Versions | Types + tests | Boot smoke | Live / Desktop |
 | --- | --- | --- | --- | --- |
 | 0.1.x | `0.1.0-rc.2` – `0.1.7-rc.2` (floor `0.1.1-rc.2`) | yes (`0.1.1-rc.2`, `0.1.7-rc.2`) | `0.1.1-rc.2`, `0.1.7-rc.2` | `0.1.1-rc.2`, `0.1.5-rc.2`, `0.1.7-rc.2` |
 | 0.2.x | `0.2.0-rc.1` – `0.2.3-alpha.x` | yes (`0.2.2-rc.5`) | `0.2.2-rc.5` | `0.2.1-alpha.1` |
-| 0.3.x | `0.3.0-rc.4` (`stable` desktop + npm `latest` / `next`) and `0.3.x` | yes (`0.3.0-rc.4`) | `0.3.0-rc.4` (strict 9-stage, headless Chrome) | `0.3.0-rc.4` (`desktop-bytes` release gate) |
+| 0.3.x | `0.3.0-rc.4` (`latest`), `0.3.0-rc.5` (`stable` desktop + `next`), and `0.3.x` | yes (`0.3.0-rc.4`, `0.3.0-rc.5`) | `0.3.0-rc.4`, `0.3.0-rc.5` (strict 9-stage, headless Chrome) | `0.3.0-rc.4` (`desktop-bytes` release gate) |
+| 0.4.x | `0.4.0-alpha.1` (`alpha`) and `0.4.x` | yes (`0.4.0-alpha.1`) | `0.4.0-alpha.1` (strict 9-stage, headless Chrome) | verified via Web boot smoke |
 
 "Types + tests" means both typechecks (`tsconfig.json` and `tsconfig.client.json`) and the whole test suite pass with every `@deepseek-ai/dsh-*` devDependency repointed at that version (`node scripts/compat/sweep-trains.mjs --versions <v>`). The boot smoke runs `node scripts/compat/smoke-boot.mjs --dsh <v>` strictly (no `--accept-risk` exemption) including headless Chrome `client-boot`. Historical per-version logs live in [acceptance.md](acceptance.md).
 
 ### Key 0.3.0 adaptations (Desktop & Web)
 
-- **Clean `engines.dsh` range (`>=0.1.0-0 <0.4.0-0`):** `dsh >= 0.2.2` / `0.3.0` evaluates `engines.dsh` alone with `{ includePrerelease: true }`. Declaring `>=0.1.0-0 <0.4.0-0` covers all `0.1.x`–`0.3.x` builds without enumerating every alpha/rc or running bot version-bump commits. `peerDependencies` keeps `>=0.1.0-0 <0.4.0-0 || >=0.3.0-0 <0.4.0-0` so strict npm/pnpm peer resolution passes on the pinned `0.3.0-rc.4` train, with optional host services marked in `peerDependenciesMeta`.
+- **Clean `engines.dsh` range (`>=0.1.0-0 <0.5.0-0`):** `dsh >= 0.2.2` / `0.3.0` / `0.4.0` evaluates `engines.dsh` alone with `{ includePrerelease: true }`. Declaring `>=0.1.0-0 <0.5.0-0` covers all `0.1.x`–`0.4.x` builds without enumerating every alpha/rc or running bot version-bump commits. `peerDependencies` keeps `>=0.1.0-0 <0.5.0-0 || >=0.3.0-0 <0.5.0-0 || >=0.4.0-0 <0.5.0-0` so strict npm/pnpm peer resolution passes on the pinned `0.3.0-rc.4` train and `0.4.0-alpha.1`, with optional host services marked in `peerDependenciesMeta`.
 - **Desktop 0.3.0 media streaming (`auth: 'anonymous'`):** `WebRoute.auth` defaults to `'required'` in `0.3.0`, and Desktop keeps session cookies in Electron's main process rather than the renderer. Because `<video>`/`<audio>` load directly from `__DSH_TRANSPORT__.streamBaseUrl`, the HMAC-signed `/crosery/dsh-viewer/asset` route declares `auth: 'anonymous'` and `Cross-Origin-Resource-Policy: cross-origin`, authorizing requests by its own HMAC signature.
 - **`ctx.officeKit` rename:** `0.3.0` renamed `@deepseek-ai/dsh-office-to-pdf` (`ctx.officeToPdf`) to `@deepseek-ai/dsh-office-kit` (`ctx.officeKit`). The host converter probes `officeKit` first and falls back to `officeToPdf`, then LibreOffice.
 - **Modular client shell & React 19:** `0.3.0`'s web shell seeds `@deepseek-ai/cordis`, `zod`, `@deepseek-ai/dsh-client-store` and loads React 19 via `immediately: true` module `@deepseek-ai/dsh-client-ui-react`. Because `lib/client.js` only requires `react`, `react/jsx-runtime`, and `react-dom` (`createPortal`), it activates cleanly on both React 18 (`0.1.x`–`0.2.x`) and React 19 (`0.3.x`).
@@ -26,14 +27,14 @@
 
 ```jsonc
 {
-  "engines": { "dsh": ">=0.1.0-0 <0.4.0-0" },
+  "engines": { "dsh": ">=0.1.0-0 <0.5.0-0" },
   "peerDependencies": {
-    "@deepseek-ai/dsh-*": ">=0.1.0-0 <0.4.0-0 || >=0.3.0-0 <0.4.0-0"
+    "@deepseek-ai/dsh-*": ">=0.1.0-0 <0.5.0-0 || >=0.3.0-0 <0.5.0-0 || >=0.4.0-0 <0.5.0-0"
   }
 }
 ```
 
-`npm run check` (`scripts/verify/check-invariants.mjs`) verifies that `engines.dsh` and every harness peer admit `0.1.x`–`0.3.x` under `includePrerelease: true`, admit the pinned train under strict npm/pnpm semver, and refuse `0.0.x` and unverified `0.4.x+`.
+`npm run check` (`scripts/verify/check-invariants.mjs`) verifies that `engines.dsh` and every harness peer admit `0.1.x`–`0.4.x` under `includePrerelease: true`, admit the pinned train under strict npm/pnpm semver, and refuse `0.0.x` and unverified `0.5.x+`.
 
 ### Trains whose own peer graph does not resolve
 
@@ -99,7 +100,7 @@ Details that matter when reading a run:
 - **A package the train never published is not a reason to skip it.** It keeps this repository's pin, for types only, and the resolve step lists it (`kept=`): `dsh-client-ui-renderer` on versions before `0.1.0-rc.8`. Where the train publishes `dsh-client-runtime` (up to `0.1.1-rc.2`) the cell pins it to the train.
 - **Only npm saying "not there" is incomplete.** A registry that does not answer (a refused connection, a timeout, a 5xx) fails the cell, and so does npm listing no `@deepseek-ai/dsh` version at all. `pinned` and `floor` are never incomplete.
 - **Only the harness moves.** A cell on any version but the pin installs without the lockfile, since that version's graph has to resolve fresh. Every devDependency outside `@deepseek-ai/` stays at the exact version `package-lock.json` resolved.
-- **No automated bot commits.** New `0.3.x` builds stay admitted by `engines.dsh: ">=0.1.0-0 <0.4.0-0"` and are verified daily; a breaking change or a future `0.4.x` train opens an `upstream-drift` issue for intentional code review and release.
+- **No automated bot commits.** New `0.3.x` and `0.4.x` builds stay admitted by `engines.dsh: ">=0.1.0-0 <0.5.0-0"` and are verified daily; a breaking change or a future `0.5.x` train opens an `upstream-drift` issue for intentional code review and release.
 - **The smoke installs a train as it was released.** `smoke-boot.mjs --dsh <v>` passes `npm install --before <one second after that version's own @deepseek-ai/dsh was published>`. Not the next release's publication: `@deepseek-ai/dsh` lists its packages with caret ranges, which accept the next prerelease of the same tuple, and a train's packages go out minutes before its own `@deepseek-ai/dsh`. Cut at the next release, `0.1.6-alpha.1` took `0.1.6-alpha.2`'s `dsh-app-boot`, and its CLI could not start (`does not provide an export named 'watchUserPatches'`); `0.1.0-rc.7` ran `0.1.0-rc.8`'s front end. The cutoff moves later only when npm refuses one of the train's own packages as not yet published: `0.1.5-rc.3`'s `dsh-client-ui-sidebar-documentpreview` went out almost seven hours after its `@deepseek-ai/dsh`, and `0.0.1-rc.5`'s `dsh-shell` 96 s after it, as that package's first version (npm answers `No versions available`, not `No matching version`). The installed tree must then hold no harness package at a later train's version, or the `harness` stage fails rather than vouch for a graph that is not the train. The cordis family floats under every train, and its 2026-09-22 releases broke a fresh `npm i @deepseek-ai/dsh@0.1.1-rc.2`, which no longer boots even with no plugin installed (`user patch-layer watching requires the Cordis HMR service`). Pass `--graph today` to see what a fresh install gets. If npm's peer graph answers `ERESOLVE` or has not settled within 120 s (`--install-timeout-ms`; `0.1.1-rc.2` makes npm 11 burn minutes of CPU on it, and one CI floor cell took 653 s), the smoke installs in legacy peer mode and then adds every peer left unmet at its declared range, which is the same harness. When a boot fails, the smoke boots the same harness again without the plugin and reports which of the two it was.
 - **The smoke runs the browser half in a real browser (`client-boot`).** `client-load` and `client-exports` evaluate the bundle in a `vm` against inert modules, which never runs `apply`: a plugin can pass both and still break once a shell runs it. So headless Google Chrome — the one GitHub's `ubuntu-latest` and `macos-latest` images ship, or `CHROME_PATH` / `--browser` — opens the tokenized URL with a fresh profile inside the smoke's temp directory. Every shell, the early one included, shows "Loading plugins…" until every entry of its boot graph is active, mounts the app only then, and shows "Failed to load plugins" with the entry ids when one is not. The stage gives the app 2 minutes to mount, requires the page to have loaded this plugin's bundle, and then watches 5 more seconds. It fails on the failure page, on an app that never mounts (from `0.1.0-rc.8` a composition without a renderer waits without any error), and on any uncaught error, console error, failed request or HTTP error whose text, stack or URL names this plugin or its bundle. It fails too on this plugin's own warning that the train refused one of its slot registrations, which would leave the plugin active without that card. Anything naming someone else is printed as a note.
 - **The browser stage does not render a card.** A `display_file` card needs a real tool call — a model, a workspace and a session — set up through a provider config, a workspace store and a UI flow that each differ across the three front ends. The cards are checked live by hand instead, per the table above.
@@ -132,7 +133,7 @@ Work it in this order:
 
 1. **Read which stage failed.** The step summary names it, and for the smoke also the sub-stage.
 2. **`types` or `tests`:** a renamed or removed export names itself in the output. Adapt with structural types and feature detection. Never value-import a symbol one supported train lacks: a missing named export is an ESM link failure that takes the whole entry down.
-3. **`admission` on a new minor train (e.g. `0.4.x`):** run `node scripts/compat/sweep-trains.mjs --versions <v>`, then `node scripts/compat/smoke-boot.mjs --dsh <v> --accept-risk`. When both pass, widen `engines.dsh`, `peerDependencies`, `devDependencies`, and `scripts/verify/check-invariants.mjs` together, update this page, and cut a release.
+3. **`admission` on a new minor train (e.g. `0.5.x`):** run `node scripts/compat/sweep-trains.mjs --versions <v>`, then `node scripts/compat/smoke-boot.mjs --dsh <v> --accept-risk`. When both pass, widen `engines.dsh`, `peerDependencies`, `devDependencies`, and `scripts/verify/check-invariants.mjs` together, update this page, and cut a release.
 4. **`smoke`:** the summary says whether the harness boots without the plugin. If it does not, it is upstream's, and the drift is in its floating dependencies.
 5. **Ship it as a release.** The peer range is part of the package contract.
 

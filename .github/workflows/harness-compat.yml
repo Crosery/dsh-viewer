@@ -54,7 +54,7 @@ name: Harness compatibility
 on:
   schedule:
     - cron: '17 5 * * *'   # daily: desktop, latest, next, alpha, desktop-bytes
-    - cron: '43 6 * * 1'   # weekly: representative trains (0.1.x, 0.2.x, 0.3.x) + desktop-bytes
+    - cron: '43 6 * * 1'   # weekly: representative trains (0.1.x, 0.2.x, 0.3.x, 0.4.x) + desktop-bytes
   workflow_dispatch:
     inputs:
       cells:
