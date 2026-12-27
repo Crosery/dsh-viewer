@@ -4,14 +4,14 @@
 
 ## What this plugin supports
 
-**Web:** `0.1.0-rc.2` through `0.4.x` (`engines.dsh: ">=0.1.0-0 <0.5.0-0"`), including `0.4.0-alpha.1` (`alpha`), `0.3.0-rc.5` (`next` / `stable` desktop), `0.3.0-rc.4` (`latest`), `0.2.2-rc.5`, `0.1.7-rc.2`, and the `0.1.1-rc.2` floor. **Desktop app:** the current `stable` feed distributes `0.3.0-rc.5` (released 2026-12-23). Strict nine-stage boot smokes (with headless Chrome) and representative `0.1.x`–`0.4.x` sweeps are verified.
+**Web:** `0.1.0-rc.2` through `0.4.x` (`engines.dsh: ">=0.1.0-0 <0.5.0-0"`), including `0.4.0-rc.1` (`latest` / `next`), `0.4.0-alpha.1`, `0.3.0-rc.5` (`stable` desktop), `0.3.0-rc.4` (pinned), `0.2.2-rc.5`, `0.1.7-rc.2`, and the `0.1.1-rc.2` floor. **Desktop app:** the current `stable` feed distributes `0.3.0-rc.5` (released 2026-12-23). Strict nine-stage boot smokes (with headless Chrome) and representative `0.1.x`–`0.4.x` sweeps are verified.
 
 | Train | Versions | Types + tests | Boot smoke | Live / Desktop |
 | --- | --- | --- | --- | --- |
 | 0.1.x | `0.1.0-rc.2` – `0.1.7-rc.2` (floor `0.1.1-rc.2`) | yes (`0.1.1-rc.2`, `0.1.7-rc.2`) | `0.1.1-rc.2`, `0.1.7-rc.2` | `0.1.1-rc.2`, `0.1.5-rc.2`, `0.1.7-rc.2` |
 | 0.2.x | `0.2.0-rc.1` – `0.2.3-alpha.x` | yes (`0.2.2-rc.5`) | `0.2.2-rc.5` | `0.2.1-alpha.1` |
-| 0.3.x | `0.3.0-rc.4` (`latest`), `0.3.0-rc.5` (`stable` desktop + `next`), and `0.3.x` | yes (`0.3.0-rc.4`, `0.3.0-rc.5`) | `0.3.0-rc.4`, `0.3.0-rc.5` (strict 9-stage, headless Chrome) | `0.3.0-rc.4` (`desktop-bytes` release gate) |
-| 0.4.x | `0.4.0-alpha.1` (`alpha`) and `0.4.x` | yes (`0.4.0-alpha.1`) | `0.4.0-alpha.1` (strict 9-stage, headless Chrome) | verified via Web boot smoke |
+| 0.3.x | `0.3.0-rc.4` (pinned), `0.3.0-rc.5` (`stable` desktop), and `0.3.x` | yes (`0.3.0-rc.4`, `0.3.0-rc.5`) | `0.3.0-rc.4`, `0.3.0-rc.5` (strict 9-stage, headless Chrome) | `0.3.0-rc.4` (`desktop-bytes` release gate) |
+| 0.4.x | `0.4.0-rc.1` (`latest` / `next`), `0.4.0-alpha.1`, and `0.4.x` | yes (`0.4.0-alpha.1`, `0.4.0-rc.1`) | `0.4.0-alpha.1` (strict 9-stage, headless Chrome), `0.4.0-rc.1` (daily `harness@latest`/`harness@next` CI boot smoke) | verified via Web boot smoke |
 
 "Types + tests" means both typechecks (`tsconfig.json` and `tsconfig.client.json`) and the whole test suite pass with every `@deepseek-ai/dsh-*` devDependency repointed at that version (`node scripts/compat/sweep-trains.mjs --versions <v>`). The boot smoke runs `node scripts/compat/smoke-boot.mjs --dsh <v>` strictly (no `--accept-risk` exemption) including headless Chrome `client-boot`. Historical per-version logs live in [acceptance.md](acceptance.md).
 
