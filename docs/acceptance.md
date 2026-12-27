@@ -4,6 +4,14 @@
 
 What was verified end to end, on which harness versions, and how. Every number below came from a running host, not from reasoning about one. The v0.1.1 sections at the end are kept as the record of that release.
 
+## 0.5.0 (2026-12-27): DeepSeek Harness 0.4.0-rc.1 (`latest` / `next`) verification
+
+Upstream `0.4.0-rc.1` shipped 2026-12-26; npm `latest` and `next` both point at it. The existing `engines.dsh: ">=0.1.0-0 <0.5.0-0"` already admits it, so no code change or range widening was needed. Measured (Linux x86_64, Node 24.22.1):
+
+- `node scripts/compat/sweep-trains.mjs --versions 0.4.0-rc.1`: peers admit, both host and client tsc ok, tests 184/184, nothing kept at the repository pin.
+- `node scripts/compat/smoke-boot.mjs --dsh 0.4.0-rc.1` (strict, no exemption): `harness`, `pnpm 11.7.0`, `install` (strict, no exemption), `boot`, `host-activation`, `client-graph` (96 entries), `client-load` (8-specifier module table requiring only `react` / `react-dom` / `react/jsx-runtime`), and `client-exports` passed; `client-boot` could not run locally for lack of a usable Chrome. The same day's scheduled `Harness compatibility` CI (run #103, `main` `d8407bc`) passed all four stages in both the `harness@latest` and `harness@next` cells (both resolving to `0.4.0-rc.1`), including the headless-Chrome boot smoke.
+- `npm run typecheck`, `npm run check`, and `npm test` (184/184) all pass on the pinned `0.3.0-rc.4` train.
+
 ## 0.5.0 (2026-12-25): DeepSeek Harness 0.4.0-alpha.1 (`@alpha`, issue #44) & 0.3.0-rc.5 verification
 
 Verified on 2026-12-25 (macOS arm64, Node 26.7.0) after auditing `.d.ts` and runtime diffs between `0.3.0-rc.4` and `0.4.0-alpha.1` (zero breaking changes on Host or Client contracts; `engines.dsh` widened to `">=0.1.0-0 <0.5.0-0"` and harness peers aligned):

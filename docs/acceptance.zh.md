@@ -4,6 +4,14 @@
 
 在哪些 harness 版本上做过端到端验证、怎么验证的。下面每个数字都来自真实运行的 host，不是对着代码推出来的。末尾的 v0.1.1 各节保留为那次发版的记录。
 
+## 0.5.0（2026-12-27）：DeepSeek Harness 0.4.0-rc.1（`latest` / `next`）验证
+
+上游 `0.4.0-rc.1` 于 2026-12-26 发布，npm `latest` 与 `next` 均已指向它。现有 `engines.dsh: ">=0.1.0-0 <0.5.0-0"` 本就接纳该版本，无需改代码或放宽范围；实测（Linux x86_64、Node 24.22.1）：
+
+- `node scripts/compat/sweep-trains.mjs --versions 0.4.0-rc.1`：兼容接纳是，Host/Client 两份 tsc 均 ok，测试 184/184，无保留旧钉。
+- `node scripts/compat/smoke-boot.mjs --dsh 0.4.0-rc.1`（严格模式，无豁免）：`harness`、`pnpm 11.7.0`、`install`（strict，无豁免）、`boot`、`host-activation`、`client-graph`（96 个条目）、`client-load`（8 项模块表仅 require `react` / `react-dom` / `react/jsx-runtime`）、`client-exports` 八个阶段通过；本机无可用 Chrome，`client-boot` 未能在本地完成。同一天每日 `Harness compatibility` CI（run #103，`main` `d8407bc`）的 `harness@latest` 与 `harness@next` 两格（均解析为 `0.4.0-rc.1`）四阶段全部成功，含无头 Chrome 启动冒烟。
+- `npm run typecheck`、`npm run check`、`npm test`（184/184）在钉住的 `0.3.0-rc.4` 上全部通过。
+
 ## 0.5.0（2026-12-25）：DeepSeek Harness 0.4.0-alpha.1（`@alpha`，issue #44）与 0.3.0-rc.5 验证
 
 于 2026-12-25（macOS arm64、Node 26.7.0）在逐包审计 `0.3.0-rc.4` → `0.4.0-alpha.1` 的 `.d.ts` 与运行时差异（Host/客户端契约零破坏性变更）并将 `engines.dsh` 放宽至 `">=0.1.0-0 <0.5.0-0"`、对齐 10 项 harness peer 后实测：
